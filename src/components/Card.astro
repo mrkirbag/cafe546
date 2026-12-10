@@ -1,0 +1,455 @@
+---
+import { formatCop } from '@/lib/utils/currency';
+import { getMenuCategoryLabel } from '@/data/product-categories';
+import { getProxiedImageUrl } from '@/lib/utils/images';
+import type { Product } from '@/lib/db/types';
+
+export interface Props {
+  product?: Product;
+  id?: string;
+  slug?: string | null;
+  name?: string;
+  price?: number;
+  description?: string | null;
+  imageUrl?: string | null;
+  category?: string;
+  badge?: string;
+}
+
+const { product, badge } = Astro.props;
+
+const id = Astro.props.id ?? product?.id ?? '';
+const slug = Astro.props.slug ?? product?.slug ?? id;
+const name = Astro.props.name ?? product?.name ?? '';
+const price = Astro.props.price ?? product?.price ?? 0;
+const description = Astro.props.description !== undefined ? Astro.props.description : (product?.description ?? null);
+const rawImageUrl = Astro.props.imageUrl !== undefined ? Astro.props.imageUrl : (product?.image_url ?? null);
+const imageUrl = getProxiedImageUrl(rawImageUrl);
+const category = Astro.props.category ?? product?.category;
+const categoryLabel = badge ?? (category ? getMenuCategoryLabel(category) : undefined);
+const isOutOfStock = Boolean(
+  product?.has_inventory &&
+    product.stock !== null &&
+    product.stock !== undefined &&
+    product.stock <= 0,
+);
+const searchKeywords = `${name.toLowerCase()} ${(description ?? '').toLowerCase()}`;
+---
+
+<a
+  class={`menu-card ${isOutOfStock ? 'menu-card--out-of-stock' : ''}`}
+  href={`/producto/${slug || id}`}
+  data-name={searchKeywords}
+  data-category={category}
+  aria-label={`Ver detalles de ${name}`}
+>
+  <div class="menu-card__media">
+    {
+      imageUrl ? (
+        <img
+          src={imageUrl}
+          alt={name}
+          loading="lazy"
+          class="menu-card__img"
+        />
+      ) : (
+        <div class="menu-card__placeholder" aria-hidden="true">
+          <div class="menu-card__placeholder-bg"></div>
+          <div class="menu-card__placeholder-content">
+            <span class="menu-card__placeholder-letter">{name.trim().charAt(0).toUpperCase()}</span>
+            <svg class="menu-card__placeholder-cutlery" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+              <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+              <line x1="6" y1="1" x2="6" y2="4"></line>
+              <line x1="10" y1="1" x2="10" y2="4"></line>
+              <line x1="14" y1="1" x2="14" y2="4"></line>
+            </svg>
+          </div>
+        </div>
+      )
+    }
+
+    {
+      isOutOfStock ? (
+        <span class="menu-card__badge menu-card__badge--out-of-stock">Agotado</span>
+      ) : categoryLabel ? (
+        <span class="menu-card__badge">{categoryLabel}</span>
+      ) : null
+    }
+
+    <div class="menu-card__gradient-overlay"></div>
+  </div>
+
+  <div class="menu-card__body">
+    <div class="menu-card__info">
+      <h4 class="menu-card__name">{name}</h4>
+      {
+        description && (
+          <p class="menu-card__description" title={description}>
+            {description}
+          </p>
+        )
+      }
+    </div>
+
+    <div class="menu-card__footer">
+      <div class="menu-card__price-box">
+        <span class="menu-card__price-sub">Precio</span>
+        <span class="menu-card__price" data-price-cop={price}>{formatCop(price)}</span>
+      </div>
+
+      <div class={`menu-card__action ${isOutOfStock ? 'menu-card__action--out-of-stock' : ''}`}>
+        <span class="menu-card__action-label">{isOutOfStock ? 'Agotado' : 'Agregar'}</span>
+        <span class="menu-card__action-icon" aria-hidden="true">
+          {isOutOfStock ? (
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
+              <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+            </svg>
+          )}
+        </span>
+      </div>
+    </div>
+  </div>
+</a>
+
+<style>
+  .menu-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #FFFFFF;
+    border: 1px solid rgba(19, 43, 70, 0.1);
+    border-radius: 0.95rem;
+    overflow: hidden;
+    text-decoration: none;
+    color: #132B46;
+    box-shadow:
+      0 10px 26px -14px rgba(19, 43, 70, 0.14),
+      0 2px 6px -1px rgba(19, 43, 70, 0.05);
+    transition:
+      transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      box-shadow 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 0.25s ease;
+    cursor: pointer;
+  }
+
+  .menu-card:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 20px 36px -14px rgba(19, 43, 70, 0.2),
+      0 0 0 1px rgba(199, 163, 91, 0.3);
+    border-color: #C7A35B;
+    background: #FFFFFF;
+  }
+
+  .menu-card:focus-visible {
+    outline: 2px solid #C7A35B;
+    outline-offset: 3px;
+  }
+
+  /* MEDIA & IMAGEN */
+  .menu-card__media {
+    position: relative;
+    width: 100%;
+    height: 155px;
+    overflow: hidden;
+    background: #EFE7DA;
+  }
+
+  .menu-card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .menu-card:hover .menu-card__img {
+    transform: scale(1.05);
+  }
+
+  .menu-card__gradient-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(19, 43, 70, 0.08) 0%,
+      transparent 45%,
+      rgba(19, 43, 70, 0.18) 100%
+    );
+  }
+
+  /* PLACEHOLDER ILUSTRADO */
+  .menu-card__placeholder {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(
+      135deg,
+      #F7F1E8 0%,
+      #EDE3D4 100%
+    );
+  }
+
+  .menu-card__placeholder-bg {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(199, 163, 91, 0.2) 0%,
+      transparent 70%
+    );
+  }
+
+  .menu-card__placeholder-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .menu-card__placeholder-letter {
+    font-family: 'Libre Caslon Display', Georgia, serif;
+    font-size: 2.85rem;
+    font-weight: 400;
+    line-height: 1;
+    color: #132B46;
+    opacity: 0.85;
+  }
+
+  .menu-card__placeholder-cutlery {
+    color: #C7A35B;
+    opacity: 1;
+  }
+
+  /* BADGE CATEGORÍA */
+  .menu-card__badge {
+    position: absolute;
+    top: 0.65rem;
+    left: 0.65rem;
+    z-index: 2;
+    max-width: calc(100% - 1.3rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0.24rem 0.65rem;
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #F7F1E8;
+    background: rgba(19, 43, 70, 0.9);
+    border: 1px solid rgba(199, 163, 91, 0.5);
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(19, 43, 70, 0.22);
+  }
+
+  /* CUERPO */
+  .menu-card__body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1;
+    padding: 0.95rem 1.05rem 1rem;
+    background: #FFFFFF;
+  }
+
+  .menu-card__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .menu-card__name {
+    margin: 0;
+    font-family: 'Libre Caslon Display', Georgia, serif;
+    font-size: 1.15rem;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: 0;
+    color: #132B46;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 0.2s ease;
+  }
+
+  .menu-card:hover .menu-card__name {
+    color: #1B3B5F;
+  }
+
+  .menu-card__description {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    font-weight: 400;
+    color: #5C6B7D;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* PIE Y ACCIÓN */
+  .menu-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.5rem;
+    padding-top: 0.7rem;
+    margin-top: 0.7rem;
+    border-top: 1px solid rgba(19, 43, 70, 0.08);
+  }
+
+  .menu-card__price-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .menu-card__price-sub {
+    font-size: 0.6rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #8A6B2F;
+  }
+
+  .menu-card__price {
+    font-size: clamp(0.92rem, 2.5vw, 1.05rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #132B46;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .menu-card__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: auto;
+    padding: 0.42rem 0.8rem;
+    background: #132B46;
+    color: #F7F1E8;
+    border: 1px solid #132B46;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(19, 43, 70, 0.16);
+    transition:
+      background-color 0.22s ease,
+      color 0.22s ease,
+      border-color 0.22s ease,
+      transform 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+
+  @media (max-width: 520px) {
+    .menu-card__media {
+      height: 118px;
+    }
+
+    .menu-card__body {
+      padding: 0.75rem 0.8rem 0.8rem;
+    }
+
+    .menu-card__name {
+      font-size: 1rem;
+    }
+
+    .menu-card__description {
+      font-size: 0.73rem;
+      -webkit-line-clamp: 1;
+    }
+
+    .menu-card__price-sub,
+    .menu-card__action-label {
+      display: none;
+    }
+
+    .menu-card__price {
+      font-size: 0.94rem;
+    }
+
+    .menu-card__action {
+      padding: 0.4rem;
+    }
+  }
+
+  .menu-card__action-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #C7A35B;
+    transition: transform 0.2s ease, color 0.2s ease;
+  }
+
+  .menu-card:hover .menu-card__action {
+    background: #C7A35B;
+    color: #132B46;
+    border-color: #C7A35B;
+    box-shadow: 0 6px 16px rgba(199, 163, 91, 0.35);
+    transform: scale(1.03);
+  }
+
+  .menu-card:hover .menu-card__action-icon {
+    color: #132B46;
+    transform: scale(1.15);
+  }
+
+  /* ESTADO AGOTADO */
+  .menu-card--out-of-stock {
+    opacity: 0.78;
+  }
+
+  .menu-card--out-of-stock .menu-card__img {
+    filter: grayscale(0.45);
+  }
+
+  .menu-card__badge--out-of-stock {
+    background: #991B1B !important;
+    border-color: #B91C1C !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 12px rgba(153, 27, 27, 0.3) !important;
+  }
+
+  .menu-card__action--out-of-stock {
+    background: #F1EDE5 !important;
+    color: #6B7A8C !important;
+    border-color: rgba(19, 43, 70, 0.14) !important;
+    box-shadow: none !important;
+  }
+
+  .menu-card__action--out-of-stock .menu-card__action-icon {
+    color: #6B7A8C !important;
+  }
+
+  .menu-card--out-of-stock:hover .menu-card__action--out-of-stock {
+    background: #E8E2D5 !important;
+    color: #4A5A6E !important;
+    border-color: rgba(19, 43, 70, 0.22) !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+</style>

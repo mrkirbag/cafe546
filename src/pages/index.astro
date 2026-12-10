@@ -1,0 +1,2544 @@
+---
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import { brand, brandCssVariablesStyle } from "@/data/brand";
+import {
+  getMenuCategoryLabel,
+  menuCategories,
+} from "@/data/product-categories";
+import { listActiveMenuProducts } from "@/lib/db/products";
+import { getExchangeRates } from "@/lib/db/exchange-rates";
+import { formatCop } from "@/lib/utils/currency";
+import { getProxiedImageUrl } from "@/lib/utils/images";
+import { isStoreOpen } from "@/lib/utils/schedule";
+import Card from "@/components/Card.astro";
+import CartDrawer from "@/components/cart/CartDrawer";
+import CurrencySwitch from "@/components/currency/CurrencySwitch.astro";
+import "@/styles/global.css";
+
+const [products, exchangeRates] = await Promise.all([
+  listActiveMenuProducts(),
+  getExchangeRates(),
+]);
+
+let galleryImages: string[] = [];
+try {
+  const galleryDir = join(process.cwd(), "public", "carrusel");
+  galleryImages = readdirSync(galleryDir)
+    .filter((file) => /\.(webp|png|jpe?g|avif)$/i.test(file))
+    .sort((a, b) => a.localeCompare(b))
+    .map((file) => `/carrusel/${file}`);
+} catch {
+  galleryImages = [];
+}
+
+const storeIsOpen = isStoreOpen(
+  brand.contact.openingHour,
+  brand.contact.closingHour,
+);
+
+const categories = menuCategories
+  .map((category) => ({
+    id: category.id,
+    label: category.label,
+    products: products
+      .filter((product) => product.category === category.id)
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  }))
+  .filter((category) => category.products.length > 0);
+
+const hasProducts = products.length > 0;
+const title = `${brand.name} | Menú`;
+
+const isAvailableProduct = (p: (typeof products)[number]) =>
+  !(
+    p.has_inventory &&
+    p.stock !== null &&
+    p.stock !== undefined &&
+    p.stock <= 0
+  );
+
+const preferredHeroCategories = [
+  "salados",
+  "postres",
+  "bebidas-frias",
+  "bebidas-calientes",
+];
+const featuredProduct =
+  products.find(
+    (p) =>
+      isAvailableProduct(p) &&
+      preferredHeroCategories.includes(p.category) &&
+      Boolean(getProxiedImageUrl(p.image_url)),
+  ) ??
+  products.find(
+    (p) => isAvailableProduct(p) && Boolean(getProxiedImageUrl(p.image_url)),
+  ) ??
+  products.find((p) => isAvailableProduct(p)) ??
+  products[0] ??
+  null;
+
+const featuredImageUrl = featuredProduct
+  ? getProxiedImageUrl(featuredProduct.image_url)
+  : null;
+
+const highlightProducts = products
+  .filter(
+    (p) =>
+      isAvailableProduct(p) &&
+      p.id !== featuredProduct?.id &&
+      p.category !== "adicionales",
+  )
+  .slice(0, 3);
+---
+
+<!doctype html>
+<html lang={brand.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      (() => {
+        const ATTR = 'bis_skin_checked';
+        const strip = (node) => {
+          if (!node || node.nodeType !== 1) return;
+          node.removeAttribute(ATTR);
+        };
+        document.querySelectorAll(`[${ATTR}]`).forEach(strip);
+        const observer = new MutationObserver((mutations) => {
+          for (const mutation of mutations) {
+            if (mutation.type === 'attributes' && mutation.attributeName === ATTR) {
+              strip(mutation.target);
+            } else if (mutation.type === 'childList') {
+              mutation.addedNodes.forEach((node) => {
+                if (node.nodeType === 1) {
+                  strip(node);
+                  node.querySelectorAll?.(`[${ATTR}]`).forEach(strip);
+                }
+              });
+            }
+          }
+        });
+        observer.observe(document.documentElement, {
+          attributes: true,
+          childList: true,
+          subtree: true,
+        });
+      })();
+    </script>
+    <title>{title}</title>
+    <meta
+      name="description"
+      content={`${brand.name} — Menú digital de restaurante. ${brand.tagline}`}
+    />
+    <link rel="icon" type="image/png" href={brand.assets.favicon} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Montserrat:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style is:global set:html={brandCssVariablesStyle()}></style>
+  </head>
+  <body>
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR DEL RESTAURANTE -->
+    <nav class="site-nav" aria-label="Navegación principal">
+      <div class="site-nav__inner">
+        <a href="#top" class="site-nav__brand">
+          <span class="site-nav__logo-wrap">
+            <img
+              src={brand.assets.logo}
+              alt={brand.name}
+              class="site-nav__logo"
+              width={52}
+              height={46}
+            />
+          </span>
+          <span class="site-nav__brand-text">
+            <span class="site-nav__brand-name">{brand.name}</span>
+            <span class="site-nav__brand-sub">Carta Digital</span>
+          </span>
+        </a>
+
+        <div class="site-nav__actions">
+          <CurrencySwitch rates={exchangeRates} class="site-nav__currency" />
+
+          <button
+            type="button"
+            class="site-nav__cart-btn"
+            id="nav-cart-btn"
+            aria-label="Abrir mi pedido"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.1"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <path d="M16 10a4 4 0 0 1-8 0"></path>
+            </svg>
+            <span class="site-nav__cart-label">Mi pedido</span>
+            <span class="site-nav__cart-badge" id="nav-cart-badge" hidden>
+              0
+            </span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- HERO CULINARIO -->
+    <header class="menu-hero" id="top">
+      <div class="menu-hero__ambient" aria-hidden="true"></div>
+      <div class="menu-hero__inner">
+        <div class="menu-hero__grid">
+          <!-- COLUMNA IZQUIERDA: IDENTIDAD Y SERVICIO -->
+          <div class="menu-hero__content">
+            <div class="menu-hero__badges">
+              <div class="menu-hero__eyebrow">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="15"
+                  height="15"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path>
+                  <path d="M7 2v20"></path>
+                  <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path>
+                </svg>
+                <span>Tu lugar favorito</span>
+              </div>
+
+              <div
+                class={`menu-hero__status ${storeIsOpen ? "menu-hero__status--open" : "menu-hero__status--closed"}`}
+                id="store-status-badge"
+                data-open-hour={brand.contact.openingHour || ""}
+                data-close-hour={brand.contact.closingHour || ""}
+              >
+                <span
+                  class={`menu-hero__status-dot ${storeIsOpen ? "" : "menu-hero__status-dot--closed"}`}
+                  aria-hidden="true"
+                ></span>
+                <span id="store-status-text">
+                  {storeIsOpen ? "Abierto ahora" : "Cerrado"}
+                </span>
+              </div>
+            </div>
+
+            <h1 class="menu-hero__name">{brand.name}</h1>
+            <p class="menu-hero__tagline">{brand.tagline}</p>
+
+            <!-- DATOS CLAVE DEL RESTAURANTE -->
+            <div class="menu-hero__meta-grid">
+              {brand.contact.openingHour && brand.contact.closingHour && (
+                <div class="menu-hero__meta-item">
+                  <span class="menu-hero__meta-icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                  </span>
+                  <div>
+                    <span class="menu-hero__meta-label">Horario</span>
+                    <span class="menu-hero__meta-val">
+                      {brand.contact.openingHour} - {brand.contact.closingHour}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {(brand.contact.address || brand.contact.city) && (
+                <div class="menu-hero__meta-item">
+                  <span class="menu-hero__meta-icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                      <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                  </span>
+                  <div>
+                    <span class="menu-hero__meta-label">Ubicación</span>
+                    <span class="menu-hero__meta-val">
+                      {[brand.contact.address, brand.contact.city]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div class="menu-hero__cta-row">
+              <a href="#menu-controls" class="menu-hero__cta-primary">
+                <span>Explorar la carta</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M19 12l-7 7-7-7"></path>
+                </svg>
+              </a>
+              <button
+                type="button"
+                class="menu-hero__cta-secondary"
+                id="hero-open-cart"
+              >
+                <span>Ver mi pedido</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- COLUMNA DERECHA: PLATO DESTACADO DE LA CASA -->
+          <div class="menu-hero__showcase">
+            {featuredProduct ? (
+              <a
+                href={`/producto/${featuredProduct.slug || featuredProduct.id}`}
+                class="hero-dish"
+                aria-label={`Ver plato recomendado: ${featuredProduct.name}`}
+              >
+                <div class="hero-dish__media">
+                  {featuredImageUrl ? (
+                    <img
+                      src={featuredImageUrl}
+                      alt={featuredProduct.name}
+                      class="hero-dish__img"
+                      loading="eager"
+                    />
+                  ) : (
+                    <div class="hero-dish__placeholder" aria-hidden="true">
+                      <span class="hero-dish__placeholder-letter">
+                        {featuredProduct.name.trim().charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                  <div class="hero-dish__overlay" aria-hidden="true"></div>
+                  <span class="hero-dish__tag">Recomendado de la casa</span>
+                </div>
+
+                <div class="hero-dish__body">
+                  <div class="hero-dish__top">
+                    <span class="hero-dish__category">
+                      {getMenuCategoryLabel(featuredProduct.category)}
+                    </span>
+                    <span
+                      class="hero-dish__price"
+                      data-price-cop={featuredProduct.price}
+                    >
+                      {formatCop(featuredProduct.price)}
+                    </span>
+                  </div>
+                  <h2 class="hero-dish__title">{featuredProduct.name}</h2>
+                  {featuredProduct.description && (
+                    <p class="hero-dish__desc">{featuredProduct.description}</p>
+                  )}
+                  <div class="hero-dish__action">
+                    <span>Personalizar y ordenar</span>
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 12h14M12 5l7 7-7 7"></path>
+                    </svg>
+                  </div>
+                </div>
+              </a>
+            ) : (
+              <div class="hero-dish hero-dish--empty">
+                <div class="hero-dish__body">
+                  <h2 class="hero-dish__title">Preparando el menú de hoy</h2>
+                  <p class="hero-dish__desc">
+                    Muy pronto tendrás disponibles nuestros platos especiales
+                    listos para pedir.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- GALERÍA EDITORIAL DEL CARRUSEL -->
+    {galleryImages.length > 0 && (
+      <section class="gallery-showcase" aria-label="Galería del local">
+        <div class="gallery-showcase__inner">
+          <div class="gallery-showcase__header">
+            <div class="gallery-showcase__heading">
+              <span class="gallery-showcase__eyebrow">Nuestra Experiencia</span>
+              <h2 class="gallery-showcase__title">Un vistazo a {brand.name}</h2>
+            </div>
+
+            <div class="gallery-showcase__nav">
+              <button
+                type="button"
+                class="gallery-showcase__arrow"
+                id="gallery-prev"
+                aria-label="Fotos anteriores"
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="gallery-showcase__arrow"
+                id="gallery-next"
+                aria-label="Siguientes fotos"
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="gallery-showcase__track" id="gallery-track">
+            {galleryImages.map((src, idx) => (
+              <button
+                type="button"
+                class="gallery-showcase__card"
+                data-gallery-index={idx}
+                aria-label={`Ver fotografía ${idx + 1} de ${galleryImages.length}`}
+              >
+                <img
+                  src={src}
+                  alt={`${brand.name} - fotografía ${idx + 1}`}
+                  class="gallery-showcase__img"
+                  loading="lazy"
+                />
+                <span class="gallery-showcase__zoom" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    <line x1="11" y1="8" x2="11" y2="14"></line>
+                    <line x1="8" y1="11" x2="14" y2="11"></line>
+                  </svg>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- LIGHTBOX DE GALERÍA -->
+    {galleryImages.length > 0 && (
+      <div class="gallery-lightbox" id="gallery-lightbox" hidden role="dialog" aria-modal="true" aria-label="Vista ampliada">
+        <button type="button" class="gallery-lightbox__close" id="gallery-lb-close" aria-label="Cerrar vista">
+          &times;
+        </button>
+        <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--prev" id="gallery-lb-prev" aria-label="Foto anterior">
+          &#8249;
+        </button>
+        <img src="" alt="" class="gallery-lightbox__img" id="gallery-lb-img" />
+        <button type="button" class="gallery-lightbox__nav gallery-lightbox__nav--next" id="gallery-lb-next" aria-label="Foto siguiente">
+          &#8250;
+        </button>
+      </div>
+    )}
+
+    <!-- ACORDEÓN STICKY DE BÚSQUEDA Y CATEGORÍAS -->
+    <section
+      class="menu__controls"
+      id="menu-controls"
+      aria-label="Filtros del menú"
+    >
+      <div class="menu__controls-inner">
+        <button
+          type="button"
+          class="menu__accordion-toggle"
+          id="menu-controls-toggle"
+          aria-expanded="true"
+          aria-controls="menu-controls-panel"
+        >
+          <span class="menu__accordion-title">
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Buscar y categorías</span>
+          </span>
+          <span class="menu__accordion-right">
+            <span class="menu__accordion-hint" id="menu-controls-hint">
+              Ocultar
+            </span>
+            <svg
+              class="menu__accordion-chevron"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </span>
+        </button>
+
+        <div class="menu__controls-panel" id="menu-controls-panel">
+          <div class="menu__controls-panel-inner">
+            <div class="menu__search-box">
+              <span class="menu__search-icon" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  width="19"
+                  height="19"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
+              <input
+                id="menu-search"
+                type="search"
+                placeholder="¿Qué se te antoja hoy?.."
+                aria-label="Buscar un producto en el menú"
+                autocomplete="off"
+              />
+              <button
+                type="button"
+                id="menu-search-clear"
+                class="menu__search-clear"
+                aria-label="Limpiar búsqueda"
+                hidden
+              >
+                &times;
+              </button>
+            </div>
+
+            {categories.length > 0 && (
+              <nav class="menu__categories" aria-label="Categorías del menú">
+                <a
+                  class="menu__category-chip menu__category-chip--active"
+                  href="#menu-sections"
+                  data-cat-link="all"
+                >
+                  <span class="menu__category-name">Todo</span>
+                  <span class="menu__category-count">{products.length}</span>
+                </a>
+                {categories.map((category) => (
+                  <a
+                    class="menu__category-chip"
+                    href={`#${category.id}`}
+                    data-cat-link={category.id}
+                  >
+                    <span class="menu__category-name">{category.label}</span>
+                    <span class="menu__category-count">
+                      {category.products.length}
+                    </span>
+                  </a>
+                ))}
+              </nav>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <main class="menu" id="menu-main">
+      <!-- SUGERENCIAS RÁPIDAS (SE OCULTA AL BUSCAR) -->
+      {highlightProducts.length > 0 && (
+        <section
+          class="menu-highlights"
+          id="menu-highlights"
+          aria-label="Sugerencias del chef"
+        >
+          <div class="menu-highlights__header">
+            <h2 class="menu-highlights__title">Sugerencias para hoy</h2>
+            <span class="menu-highlights__sub">
+              Elige rápido o explora por categoría
+            </span>
+          </div>
+          <div class="menu-highlights__grid">
+            {highlightProducts.map((item) => {
+              const thumb = getProxiedImageUrl(item.image_url);
+              return (
+                <a
+                  href={`/producto/${item.slug || item.id}`}
+                  class="highlight-pill"
+                >
+                  <div class="highlight-pill__media">
+                    {thumb ? (
+                      <img src={thumb} alt={item.name} loading="lazy" />
+                    ) : (
+                      <span>{item.name.trim().charAt(0).toUpperCase()}</span>
+                    )}
+                  </div>
+                  <div class="highlight-pill__info">
+                    <span class="highlight-pill__cat">
+                      {getMenuCategoryLabel(item.category)}
+                    </span>
+                    <strong class="highlight-pill__name">{item.name}</strong>
+                    <span
+                      class="highlight-pill__price"
+                      data-price-cop={item.price}
+                    >
+                      {formatCop(item.price)}
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <!-- SECCIÓN SIN RESULTADOS DE BÚSQUEDA -->
+      <div class="menu__no-results" id="menu-no-results" hidden>
+        <div class="menu__no-results-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="48"
+            height="48"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <line x1="8" y1="11" x2="14" y2="11"></line>
+          </svg>
+        </div>
+        <h3>No encontramos platos que coincidan</h3>
+        <p>
+          Prueba buscando con otro término o explora las categorías del
+          restaurante.
+        </p>
+      </div>
+
+      <!-- LISTADO DE SECCIONES DEL MENÚ -->
+      {!hasProducts ? (
+        <div class="menu__empty">
+          <div class="menu__empty-illustration">🍽️</div>
+          <h3>Menú en preparación</h3>
+          <p>
+            Pronto podrás explorar y ordenar nuestras especialidades culinarias.
+          </p>
+        </div>
+      ) : (
+        <div class="menu__sections" id="menu-sections">
+          {categories.map((category) => (
+            <section class="menu-section" id={category.id} data-category>
+              <header class="menu-section__header">
+                <div class="menu-section__title-group">
+                  <h2 class="menu-section__title">{category.label}</h2>
+                  <span class="menu-section__badge">
+                    {category.products.length}{" "}
+                    {category.products.length === 1 ? "opción" : "opciones"}
+                  </span>
+                </div>
+                <div class="menu-section__line" aria-hidden="true"></div>
+              </header>
+
+              <div class="menu-grid">
+                {category.products.map((product) => (
+                  <Card product={product} />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </main>
+
+    <!-- PIE DE PÁGINA DEL RESTAURANTE -->
+    <footer class="site-footer">
+      <div class="site-footer__inner">
+        <div class="site-footer__brand">
+          <img
+            src={brand.assets.logo}
+            alt={brand.name}
+            width={54}
+            height={48}
+            class="site-footer__logo"
+          />
+          <div>
+            <h3 class="site-footer__name">{brand.name}</h3>
+            <p class="site-footer__tagline">{brand.tagline}</p>
+          </div>
+        </div>
+
+        <div class="site-footer__cols">
+          <div class="site-footer__col">
+            <h4>Ubicación y Horario</h4>
+            {(brand.contact.address || brand.contact.city) && (
+              <p>
+                {[
+                  brand.contact.address,
+                  brand.contact.city,
+                  brand.contact.country,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </p>
+            )}
+            {brand.contact.openingHour && brand.contact.closingHour && (
+              <p>
+                Todos los días: {brand.contact.openingHour} -{" "}
+                {brand.contact.closingHour}
+              </p>
+            )}
+          </div>
+
+          <div class="site-footer__col">
+            <h4>Contacto</h4>
+            {brand.contact.phone && (
+              <p>Tel / WhatsApp: {brand.contact.phone}</p>
+            )}
+            {brand.contact.instagram && (
+              <p>Instagram: {brand.contact.instagram}</p>
+            )}
+          </div>
+
+          <div class="site-footer__col">
+            <h4>Accesos</h4>
+            <div class="site-footer__links">
+              <a href="#menu-main">Ver la carta</a>
+              <button
+                type="button"
+                id="footer-open-cart"
+                class="site-footer__link-btn"
+              >
+                Mi pedido actual
+              </button>
+              <a href="/login">Acceso personal</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- CARRITO / PEDIDO LATERAL REACT COMPONENT -->
+    <CartDrawer
+      client:load
+      brandName={brand.name}
+      brandPhone={brand.contact.phone}
+      showFloatingButton={true}
+      exchangeRates={exchangeRates}
+      openingHour={brand.contact.openingHour}
+      closingHour={brand.contact.closingHour}
+      recommendedProducts={products}
+    />
+
+    <script>
+      import { CART_STORAGE_KEY, CART_EVENT, openCartDrawer } from "@/lib/cart";
+
+      const search = document.getElementById(
+        "menu-search",
+      ) as HTMLInputElement | null;
+      const searchClear = document.getElementById(
+        "menu-search-clear",
+      ) as HTMLButtonElement | null;
+      const controlsToggle = document.getElementById(
+        "menu-controls-toggle",
+      ) as HTMLButtonElement | null;
+      const controlsPanel = document.getElementById(
+        "menu-controls-panel",
+      ) as HTMLElement | null;
+      const controlsHint = document.getElementById(
+        "menu-controls-hint",
+      ) as HTMLElement | null;
+      const sections = Array.from(
+        document.querySelectorAll<HTMLElement>("[data-category]"),
+      );
+      const cards = Array.from(
+        document.querySelectorAll<HTMLElement>(".menu-card"),
+      );
+      const noResults = document.getElementById(
+        "menu-no-results",
+      ) as HTMLElement | null;
+      const highlights = document.getElementById(
+        "menu-highlights",
+      ) as HTMLElement | null;
+      const categoryLinks = Array.from(
+        document.querySelectorAll<HTMLAnchorElement>("[data-cat-link]"),
+      );
+
+      // Acordeón de buscador y categorías
+      function setControlsOpen(open: boolean) {
+        if (!controlsToggle || !controlsPanel) return;
+        controlsToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        controlsPanel.classList.toggle(
+          "menu__controls-panel--collapsed",
+          !open,
+        );
+        if (controlsHint) {
+          controlsHint.textContent = open ? "Ocultar" : "Mostrar";
+        }
+      }
+
+      controlsToggle?.addEventListener("click", () => {
+        const isExpanded =
+          controlsToggle.getAttribute("aria-expanded") === "true";
+        setControlsOpen(!isExpanded);
+      });
+
+      // Botones para abrir el carrito lateral
+      const navCartBtn = document.getElementById("nav-cart-btn");
+      const heroOpenCart = document.getElementById("hero-open-cart");
+      const footerOpenCart = document.getElementById("footer-open-cart");
+      const navCartBadge = document.getElementById("nav-cart-badge");
+
+      [navCartBtn, heroOpenCart, footerOpenCart].forEach((btn) => {
+        btn?.addEventListener("click", () => openCartDrawer());
+      });
+
+      function updateNavCartBadge() {
+        if (!navCartBadge) return;
+        try {
+          const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+          if (!raw) {
+            navCartBadge.hidden = true;
+            return;
+          }
+          const items = JSON.parse(raw);
+          if (Array.isArray(items) && items.length > 0) {
+            const count = items.reduce(
+              (acc: number, item: { quantity?: number }) =>
+                acc + (Number(item.quantity) || 1),
+              0,
+            );
+            navCartBadge.textContent = String(count);
+            navCartBadge.hidden = false;
+          } else {
+            navCartBadge.hidden = true;
+          }
+        } catch {
+          navCartBadge.hidden = true;
+        }
+      }
+
+      window.addEventListener(CART_EVENT, updateNavCartBadge);
+      window.addEventListener("storage", updateNavCartBadge);
+      updateNavCartBadge();
+
+      // Galería editorial y lightbox
+      const galleryTrack = document.getElementById("gallery-track");
+      const galleryPrev = document.getElementById("gallery-prev");
+      const galleryNext = document.getElementById("gallery-next");
+      const galleryCards = Array.from(
+        document.querySelectorAll<HTMLButtonElement>("[data-gallery-index]"),
+      );
+      const lightbox = document.getElementById("gallery-lightbox");
+      const lightboxImg = document.getElementById("gallery-lb-img") as HTMLImageElement | null;
+      const lightboxClose = document.getElementById("gallery-lb-close");
+      const lightboxPrev = document.getElementById("gallery-lb-prev");
+      const lightboxNext = document.getElementById("gallery-lb-next");
+      let activePhotoIdx = 0;
+
+      galleryPrev?.addEventListener("click", () => {
+        galleryTrack?.scrollBy({ left: -320, behavior: "smooth" });
+      });
+      galleryNext?.addEventListener("click", () => {
+        galleryTrack?.scrollBy({ left: 320, behavior: "smooth" });
+      });
+
+      let galleryPaused = false;
+      const pauseGallery = () => {
+        galleryPaused = true;
+      };
+      const resumeGallery = () => {
+        galleryPaused = false;
+      };
+
+      galleryTrack?.addEventListener("mouseenter", pauseGallery);
+      galleryTrack?.addEventListener("mouseleave", resumeGallery);
+      galleryTrack?.addEventListener("touchstart", pauseGallery, { passive: true });
+      galleryTrack?.addEventListener("touchend", resumeGallery, { passive: true });
+
+      if (galleryTrack && galleryCards.length > 1) {
+        window.setInterval(() => {
+          if (galleryPaused || (lightbox && !lightbox.hidden)) return;
+          const atEnd =
+            galleryTrack.scrollLeft + galleryTrack.clientWidth >=
+            galleryTrack.scrollWidth - 8;
+          if (atEnd) {
+            galleryTrack.scrollTo({ left: 0, behavior: "smooth" });
+          } else {
+            const step = (galleryCards[0]?.offsetWidth || 235) + 16;
+            galleryTrack.scrollBy({ left: step, behavior: "smooth" });
+          }
+        }, 3500);
+      }
+
+      function showLightboxAt(index: number) {
+        if (!lightbox || !lightboxImg || galleryCards.length === 0) return;
+        activePhotoIdx = (index + galleryCards.length) % galleryCards.length;
+        const targetImg = galleryCards[activePhotoIdx].querySelector("img");
+        if (targetImg) {
+          lightboxImg.src = targetImg.src;
+          lightboxImg.alt = targetImg.alt;
+        }
+        lightbox.hidden = false;
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.hidden = true;
+        document.body.style.overflow = "";
+      }
+
+      galleryCards.forEach((btn, idx) => {
+        btn.addEventListener("click", () => showLightboxAt(idx));
+      });
+
+      lightboxClose?.addEventListener("click", closeLightbox);
+      lightboxPrev?.addEventListener("click", () => showLightboxAt(activePhotoIdx - 1));
+      lightboxNext?.addEventListener("click", () => showLightboxAt(activePhotoIdx + 1));
+      lightbox?.addEventListener("click", (event) => {
+        if (event.target === lightbox) closeLightbox();
+      });
+      window.addEventListener("keydown", (event) => {
+        if (!lightbox || lightbox.hidden) return;
+        if (event.key === "Escape") closeLightbox();
+        if (event.key === "ArrowLeft") showLightboxAt(activePhotoIdx - 1);
+        if (event.key === "ArrowRight") showLightboxAt(activePhotoIdx + 1);
+      });
+
+      // Filtrado en tiempo real del menú
+      function applySearchFilter() {
+        if (!search) return;
+        const query = search.value.trim().toLowerCase();
+
+        if (searchClear) {
+          searchClear.hidden = query.length === 0;
+        }
+        if (highlights) {
+          highlights.hidden = query.length > 0;
+        }
+
+        cards.forEach((card) => {
+          const name = card.dataset.name ?? "";
+          const match = !query || name.includes(query);
+          card.hidden = !match;
+        });
+
+        let visibleSectionCount = 0;
+        sections.forEach((section) => {
+          const visible = Array.from(
+            section.querySelectorAll<HTMLElement>(".menu-card"),
+          ).some((card) => !card.hidden);
+          section.hidden = !visible;
+          if (visible) visibleSectionCount++;
+        });
+
+        if (noResults) {
+          noResults.hidden = visibleSectionCount > 0 || !query;
+        }
+      }
+
+      search?.addEventListener("input", applySearchFilter);
+      searchClear?.addEventListener("click", () => {
+        if (!search) return;
+        search.value = "";
+        applySearchFilter();
+        search.focus();
+      });
+
+      // Resaltar categoría activa al hacer click o scroll
+      function setActiveCategoryChip(id: string) {
+        categoryLinks.forEach((link) => {
+          link.classList.toggle(
+            "menu__category-chip--active",
+            link.dataset.catLink === id,
+          );
+        });
+      }
+
+      categoryLinks.forEach((link) => {
+        link.addEventListener("click", () => {
+          const id = link.dataset.catLink;
+          if (id) setActiveCategoryChip(id);
+        });
+      });
+
+      if ("IntersectionObserver" in window && sections.length > 0) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries.find((e) => e.isIntersecting);
+            if (visible?.target.id) {
+              setActiveCategoryChip(visible.target.id);
+            }
+          },
+          { rootMargin: "-180px 0px -60% 0px", threshold: 0.05 },
+        );
+        sections.forEach((section) => observer.observe(section));
+      }
+
+      // Actualización reactiva del badge de estado según horario de Venezuela
+      const statusBadge = document.getElementById("store-status-badge");
+      const statusText = document.getElementById("store-status-text");
+      const statusDot = statusBadge?.querySelector(".menu-hero__status-dot");
+      const openH = statusBadge?.dataset.openHour;
+      const closeH = statusBadge?.dataset.closeHour;
+
+      function updateStatusBadge() {
+        if (!statusBadge || !statusText || !openH || !closeH) return;
+        const parseMinutes = (t: string) => {
+          const [h, m] = t.split(":").map(Number);
+          return (h || 0) * 60 + (m || 0);
+        };
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Caracas",
+          hour: "numeric",
+          minute: "numeric",
+          hour12: false,
+        }).formatToParts(new Date());
+        const hourPart = parts.find((p) => p.type === "hour")?.value ?? "0";
+        const minPart = parts.find((p) => p.type === "minute")?.value ?? "0";
+        const curMin =
+          (parseInt(hourPart, 10) % 24) * 60 + parseInt(minPart, 10);
+
+        const oMin = parseMinutes(openH);
+        const cMin = parseMinutes(closeH);
+        let open = false;
+        if (oMin === cMin) open = true;
+        else if (oMin < cMin) open = curMin >= oMin && curMin < cMin;
+        else open = curMin >= oMin || curMin < cMin;
+
+        if (open) {
+          statusBadge.classList.add("menu-hero__status--open");
+          statusBadge.classList.remove("menu-hero__status--closed");
+          statusDot?.classList.remove("menu-hero__status-dot--closed");
+          statusText.textContent = "Abierto ahora";
+        } else {
+          statusBadge.classList.remove("menu-hero__status--open");
+          statusBadge.classList.add("menu-hero__status--closed");
+          statusDot?.classList.add("menu-hero__status-dot--closed");
+          statusText.textContent = "Cerrado";
+        }
+      }
+
+      setInterval(updateStatusBadge, 30000);
+    </script>
+  </body>
+</html>
+
+<style>
+  :global(html) {
+    scroll-behavior: smooth;
+  }
+
+  :global(body) {
+    margin: 0;
+    font-family:
+      "Montserrat",
+      system-ui,
+      -apple-system,
+      sans-serif;
+    background: #f7f1e8;
+    color: #132b46;
+    --color-primary: #132b46;
+    --color-secondary: #c7a35b;
+    --color-background: #f7f1e8;
+    --color-surface: #ffffff;
+    --color-text: #132b46;
+    --color-text-muted: #5c6b7d;
+    --color-border: rgba(19, 43, 70, 0.12);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  /* BARRA DE NAVEGACIÓN SUPERIOR */
+  .site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(247, 241, 232, 0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(19, 43, 70, 0.1);
+  }
+
+  .site-nav__inner {
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 0.8rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .site-nav__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.85rem;
+    text-decoration: none;
+    color: #132b46;
+    min-width: 0;
+  }
+
+  .site-nav__logo-wrap {
+    flex-shrink: 0;
+    height: 46px;
+    width: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .site-nav__logo {
+    height: 100%;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .site-nav__brand-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .site-nav__brand-name {
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 1.15rem;
+    font-weight: 400;
+    letter-spacing: 0.01em;
+    color: #132b46;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.15;
+  }
+
+  .site-nav__brand-sub {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: #9a7b3b;
+  }
+
+  .site-nav__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    flex-shrink: 0;
+  }
+
+  .site-nav :global(.currency-switch-wrapper) {
+    position: static !important;
+    top: auto !important;
+    right: auto !important;
+    z-index: auto !important;
+    display: inline-flex !important;
+    margin: 0 !important;
+  }
+
+  .site-nav__cart-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.52rem 1.05rem;
+    border-radius: 999px;
+    background: #132b46;
+    border: 1px solid #132b46;
+    color: #f7f1e8;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(19, 43, 70, 0.14);
+    transition: all 0.25s ease;
+  }
+
+  .site-nav__cart-btn:hover {
+    background: #1b3b5f;
+    border-color: #c7a35b;
+    transform: translateY(-1px);
+  }
+
+  .site-nav__cart-btn svg {
+    color: #c7a35b;
+  }
+
+  .site-nav__cart-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.35rem;
+    border-radius: 999px;
+    background: #c7a35b;
+    color: #132b46;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  /* HERO CULINARIO */
+  .menu-hero {
+    position: relative;
+    background: linear-gradient(155deg, #0e2036 0%, #132b46 58%, #19385a 100%);
+    color: #f7f1e8;
+    padding: 2rem 1.5rem 2.75rem;
+    overflow: hidden;
+    border-bottom: 2px solid #c7a35b;
+  }
+
+  .menu-hero__ambient {
+    position: absolute;
+    top: -30%;
+    right: -5%;
+    width: 640px;
+    height: 640px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(199, 163, 91, 0.18) 0%,
+      transparent 68%
+    );
+    pointer-events: none;
+  }
+
+  .menu-hero__inner {
+    position: relative;
+    max-width: 76rem;
+    margin: 0 auto;
+    z-index: 1;
+  }
+
+  .menu-hero__grid {
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 3rem;
+    align-items: center;
+  }
+
+  .menu-hero__content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.25rem;
+    min-width: 0;
+  }
+
+  .menu-hero__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .menu-hero__eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.95rem;
+    border-radius: 999px;
+    background: rgba(247, 241, 232, 0.08);
+    border: 1px solid rgba(199, 163, 91, 0.48);
+    color: #e8cf99;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .menu-hero__eyebrow svg {
+    color: #c7a35b;
+  }
+
+  .menu-hero__name {
+    margin: 0;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: clamp(2.45rem, 4.8vw, 3.85rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.06;
+    color: #f7f1e8;
+  }
+
+  .menu-hero__tagline {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 400;
+    color: rgba(247, 241, 232, 0.8);
+    line-height: 1.65;
+    max-width: 34rem;
+  }
+
+  .menu-hero__meta-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.75rem;
+    padding: 1rem 1.25rem;
+    background: rgba(247, 241, 232, 0.06);
+    border: 1px solid rgba(199, 163, 91, 0.3);
+    border-radius: 0.85rem;
+    box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.35);
+    width: 100%;
+    max-width: 39rem;
+  }
+
+  .menu-hero__meta-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .menu-hero__meta-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 50%;
+    background: rgba(199, 163, 91, 0.16);
+    border: 1px solid rgba(199, 163, 91, 0.45);
+    color: #c7a35b;
+    flex-shrink: 0;
+  }
+
+  .menu-hero__meta-item > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .menu-hero__meta-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #e8cf99;
+  }
+
+  .menu-hero__meta-val {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: #f7f1e8;
+  }
+
+  .menu-hero__cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    margin-top: 0.35rem;
+  }
+
+  .menu-hero__cta-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.9rem 1.75rem;
+    border-radius: 999px;
+    background: #c7a35b;
+    color: #132b46;
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border: 1px solid #c7a35b;
+    box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+    transition:
+      transform 0.25s ease,
+      background-color 0.25s ease,
+      border-color 0.25s ease;
+  }
+
+  .menu-hero__cta-primary:hover {
+    transform: translateY(-2px);
+    background: #d8b874;
+    border-color: #d8b874;
+  }
+
+  .menu-hero__cta-primary svg {
+    color: #132b46;
+  }
+
+  .menu-hero__cta-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.9rem 1.5rem;
+    border-radius: 999px;
+    background: transparent;
+    border: 1px solid rgba(247, 241, 232, 0.38);
+    color: #f7f1e8;
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      color 0.25s ease;
+  }
+
+  .menu-hero__cta-secondary:hover {
+    background: rgba(247, 241, 232, 0.12);
+    border-color: #c7a35b;
+    color: #f7f1e8;
+  }
+
+  /* ESTADO ABIERTO / CERRADO */
+  .menu-hero__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.36rem 0.85rem;
+    background: rgba(247, 241, 232, 0.1);
+    border: 1px solid rgba(247, 241, 232, 0.2);
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .menu-hero__status--open {
+    border-color: rgba(110, 231, 183, 0.4);
+    background: rgba(45, 106, 79, 0.35);
+    color: #d1fae5;
+  }
+
+  .menu-hero__status--closed {
+    border-color: rgba(252, 165, 165, 0.4);
+    background: rgba(185, 28, 28, 0.35);
+    color: #fee2e2;
+  }
+
+  .menu-hero__status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2d6a4f;
+    box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.18);
+    animation: statusPulse 2.2s infinite ease-in-out;
+  }
+
+  .menu-hero__status-dot--closed {
+    background: #b91c1c;
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
+    animation: none;
+  }
+
+  @keyframes statusPulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.65;
+      transform: scale(1.2);
+    }
+  }
+
+  /* TARJETA PLATO DESTACADO EN HERO */
+  .menu-hero__showcase {
+    min-width: 0;
+  }
+
+  .hero-dish {
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid rgba(19, 43, 70, 0.1);
+    border-radius: 1.25rem;
+    overflow: hidden;
+    text-decoration: none;
+    color: #132b46;
+    box-shadow:
+      0 24px 48px -18px rgba(19, 43, 70, 0.16),
+      0 4px 14px -4px rgba(19, 43, 70, 0.06);
+    transition:
+      transform 0.3s ease,
+      border-color 0.3s ease,
+      box-shadow 0.3s ease;
+  }
+
+  .hero-dish:hover {
+    transform: translateY(-4px);
+    border-color: #c7a35b;
+    box-shadow:
+      0 28px 56px -16px rgba(19, 43, 70, 0.2),
+      0 0 0 1px rgba(199, 163, 91, 0.25);
+  }
+
+  .hero-dish__media {
+    position: relative;
+    height: 235px;
+    background: #efe7da;
+    overflow: hidden;
+  }
+
+  .hero-dish__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.55s ease;
+  }
+
+  .hero-dish:hover .hero-dish__img {
+    transform: scale(1.04);
+  }
+
+  .hero-dish__placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f7f1e8 0%, #eae0ce 100%);
+  }
+
+  .hero-dish__placeholder-letter {
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 4.75rem;
+    font-weight: 400;
+    color: rgba(19, 43, 70, 0.28);
+  }
+
+  .hero-dish__overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      rgba(19, 43, 70, 0.06) 0%,
+      rgba(19, 43, 70, 0.35) 100%
+    );
+  }
+
+  .hero-dish__tag {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(19, 43, 70, 0.92);
+    border: 1px solid rgba(199, 163, 91, 0.55);
+    color: #f7f1e8;
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .hero-dish__body {
+    padding: 1.35rem 1.5rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background: #ffffff;
+  }
+
+  .hero-dish__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .hero-dish__category {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #9a7b3b;
+  }
+
+  .hero-dish__price {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #132b46;
+  }
+
+  .hero-dish__title {
+    margin: 0;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 1.5rem;
+    font-weight: 400;
+    color: #132b46;
+    line-height: 1.2;
+  }
+
+  .hero-dish__desc {
+    margin: 0;
+    font-size: 0.86rem;
+    color: #5c6b7d;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .hero-dish__action {
+    margin-top: 0.45rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(19, 43, 70, 0.08);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #132b46;
+  }
+
+  .hero-dish__action svg {
+    color: #c7a35b;
+    transition: transform 0.2s ease;
+  }
+
+  .hero-dish:hover .hero-dish__action svg {
+    transform: translateX(3px);
+  }
+
+  /* GALERÍA EDITORIAL DEL CARRUSEL */
+  .gallery-showcase {
+    background: #F7F1E8;
+    padding: 2.75rem 1.5rem 2.25rem;
+    border-bottom: 1px solid rgba(19, 43, 70, 0.08);
+  }
+
+  .gallery-showcase__inner {
+    max-width: 76rem;
+    margin: 0 auto;
+  }
+
+  .gallery-showcase__header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.35rem;
+  }
+
+  .gallery-showcase__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .gallery-showcase__eyebrow {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: #9A7B3B;
+  }
+
+  .gallery-showcase__title {
+    margin: 0;
+    font-family: 'Libre Caslon Display', Georgia, serif;
+    font-size: clamp(1.65rem, 3.2vw, 2.25rem);
+    font-weight: 400;
+    color: #132B46;
+    line-height: 1.15;
+  }
+
+  .gallery-showcase__nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .gallery-showcase__arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    border: 1px solid rgba(19, 43, 70, 0.18);
+    background: #FFFFFF;
+    color: #132B46;
+    cursor: pointer;
+    box-shadow: 0 4px 12px -4px rgba(19, 43, 70, 0.12);
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  }
+
+  .gallery-showcase__arrow:hover {
+    border-color: #C7A35B;
+    background: #132B46;
+    color: #F7F1E8;
+    transform: translateY(-1px);
+  }
+
+  .gallery-showcase__track {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 0.2rem 0.1rem 0.85rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(199, 163, 91, 0.55) transparent;
+  }
+
+  .gallery-showcase__track::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .gallery-showcase__track::-webkit-scrollbar-track {
+    background: rgba(19, 43, 70, 0.05);
+    border-radius: 999px;
+  }
+
+  .gallery-showcase__track::-webkit-scrollbar-thumb {
+    background: rgba(199, 163, 91, 0.55);
+    border-radius: 999px;
+  }
+
+  .gallery-showcase__card {
+    position: relative;
+    flex: 0 0 235px;
+    height: 295px;
+    padding: 0;
+    border: 1px solid rgba(19, 43, 70, 0.12);
+    border-radius: 1rem;
+    overflow: hidden;
+    background: #EFE7DA;
+    scroll-snap-align: start;
+    cursor: pointer;
+    box-shadow: 0 12px 26px -14px rgba(19, 43, 70, 0.2);
+    transition: transform 0.28s ease, border-color 0.25s ease, box-shadow 0.28s ease;
+  }
+
+  .gallery-showcase__card:hover {
+    transform: translateY(-4px);
+    border-color: #C7A35B;
+    box-shadow: 0 20px 36px -14px rgba(19, 43, 70, 0.28);
+  }
+
+  .gallery-showcase__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .gallery-showcase__card:hover .gallery-showcase__img {
+    transform: scale(1.06);
+  }
+
+  .gallery-showcase__zoom {
+    position: absolute;
+    right: 0.7rem;
+    bottom: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: rgba(19, 43, 70, 0.82);
+    border: 1px solid rgba(199, 163, 91, 0.6);
+    color: #F7F1E8;
+    opacity: 0;
+    transform: scale(0.9);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  .gallery-showcase__card:hover .gallery-showcase__zoom {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* LIGHTBOX */
+  .gallery-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(19, 43, 70, 0.9);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .gallery-lightbox__img {
+    max-width: min(92vw, 900px);
+    max-height: 84vh;
+    border-radius: 1rem;
+    border: 1px solid rgba(199, 163, 91, 0.55);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    object-fit: contain;
+  }
+
+  .gallery-lightbox__close {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.5rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    border: 1px solid rgba(199, 163, 91, 0.5);
+    background: rgba(19, 43, 70, 0.85);
+    color: #F7F1E8;
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gallery-lightbox__nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    border: 1px solid rgba(199, 163, 91, 0.5);
+    background: rgba(19, 43, 70, 0.85);
+    color: #F7F1E8;
+    font-size: 1.85rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gallery-lightbox__nav--prev {
+    left: 1.25rem;
+  }
+
+  .gallery-lightbox__nav--next {
+    right: 1.25rem;
+  }
+
+  @media (max-width: 640px) {
+    .gallery-showcase {
+      padding: 2rem 1rem 1.75rem;
+    }
+
+    .gallery-showcase__card {
+      flex: 0 0 195px;
+      height: 245px;
+    }
+
+    .gallery-lightbox {
+      padding: 1rem;
+    }
+  }
+
+  /* ACORDEÓN STICKY DE BÚSQUEDA Y CATEGORÍAS */
+  .menu__controls {
+    position: sticky;
+    top: 74px;
+    z-index: 40;
+    max-width: 76rem;
+    margin: 0 auto;
+    background: transparent;
+    padding: 0.5rem 1.5rem;
+    pointer-events: none;
+  }
+
+  .menu__controls-inner {
+    max-width: 44rem;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0.55rem 0.85rem;
+    background: rgba(251, 247, 240, 0.92);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(19, 43, 70, 0.12);
+    border-radius: 1rem;
+    box-shadow: 0 12px 30px -16px rgba(19, 43, 70, 0.22);
+    pointer-events: auto;
+  }
+
+  .menu__accordion-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.25rem 0.35rem;
+    background: transparent;
+    border: none;
+    border-radius: 0.5rem;
+    color: #132b46;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+
+  .menu__accordion-toggle:hover {
+    color: #1b3b5f;
+  }
+
+  .menu__accordion-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .menu__accordion-title svg {
+    color: #c7a35b;
+  }
+
+  .menu__accordion-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: #5c6b7d;
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .menu__accordion-chevron {
+    transition: transform 0.25s ease;
+  }
+
+  .menu__accordion-toggle[aria-expanded="true"] .menu__accordion-chevron {
+    transform: rotate(180deg);
+  }
+
+  .menu__controls-panel {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.28s ease;
+  }
+
+  .menu__controls-panel--collapsed {
+    grid-template-rows: 0fr;
+  }
+
+  .menu__controls-panel-inner {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding-top: 0.6rem;
+    transition: padding-top 0.28s ease;
+  }
+
+  .menu__controls-panel--collapsed .menu__controls-panel-inner {
+    padding-top: 0;
+  }
+
+  .menu__search-box {
+    position: relative;
+    max-width: 100%;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .menu__search-icon {
+    position: absolute;
+    left: 0.95rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9a7b3b;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .menu__search-box input {
+    width: 100%;
+    padding: 0.58rem 2.4rem 0.58rem 2.55rem;
+    font-size: 0.84rem;
+    border: 1px solid rgba(19, 43, 70, 0.14);
+    border-radius: 999px;
+    background: #ffffff;
+    color: #132b46;
+    outline: none;
+    box-shadow: 0 2px 8px rgba(19, 43, 70, 0.04);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .menu__search-box input::placeholder {
+    color: #7d8b9b;
+  }
+
+  .menu__search-box input:focus {
+    border-color: #c7a35b;
+    box-shadow: 0 0 0 3px rgba(199, 163, 91, 0.2);
+  }
+
+  .menu__search-clear {
+    position: absolute;
+    right: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    border: none;
+    background: rgba(19, 43, 70, 0.08);
+    color: #132b46;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .menu__search-clear:hover {
+    background: rgba(19, 43, 70, 0.15);
+  }
+
+  .menu__categories {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 0.15rem 0.25rem;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .menu__categories::-webkit-scrollbar {
+    display: none;
+  }
+
+  .menu__category-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.36rem 0.85rem;
+    border: 1px solid rgba(19, 43, 70, 0.12);
+    border-radius: 999px;
+    background: #ffffff;
+    color: #132b46;
+    text-decoration: none;
+    font-size: 0.76rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+
+  .menu__category-chip:hover {
+    border-color: #c7a35b;
+    background: #f7f1e8;
+  }
+
+  .menu__category-chip--active {
+    border-color: #132b46;
+    background: #132b46;
+    color: #f7f1e8;
+  }
+
+  .menu__category-chip--active:hover {
+    background: #1b3b5f;
+    border-color: #1b3b5f;
+    color: #f7f1e8;
+  }
+
+  .menu__category-count {
+    font-size: 0.68rem;
+    padding: 0.08rem 0.4rem;
+    border-radius: 999px;
+    background: rgba(19, 43, 70, 0.08);
+    color: #5c6b7d;
+    font-weight: 600;
+  }
+
+  .menu__category-chip--active .menu__category-count {
+    background: rgba(199, 163, 91, 0.22);
+    color: #e8cf99;
+  }
+
+  .menu__category-chip--active .menu__category-count {
+    background: rgba(199, 163, 91, 0.22);
+    color: #e8cf99;
+  }
+
+  /* MAIN WRAPPER */
+  .menu {
+    max-width: 76rem;
+    margin: 0 auto;
+    padding: 2.75rem 1.5rem 5.5rem;
+    scroll-margin-top: 9rem;
+  }
+
+  /* SUGERENCIAS RÁPIDAS */
+  .menu-highlights {
+    margin-bottom: 3.5rem;
+  }
+
+  .menu-highlights__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .menu-highlights__title {
+    margin: 0;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 1.65rem;
+    font-weight: 400;
+    color: #132b46;
+  }
+
+  .menu-highlights__sub {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: #5c6b7d;
+  }
+
+  .menu-highlights__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+
+  .highlight-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.95rem;
+    padding: 0.8rem;
+    border-radius: 0.95rem;
+    background: #ffffff;
+    border: 1px solid rgba(19, 43, 70, 0.1);
+    text-decoration: none;
+    color: #132b46;
+    box-shadow: 0 6px 18px -10px rgba(19, 43, 70, 0.1);
+    transition:
+      transform 0.22s ease,
+      border-color 0.22s ease,
+      box-shadow 0.22s ease;
+  }
+
+  .highlight-pill:hover {
+    transform: translateY(-2px);
+    border-color: #c7a35b;
+    box-shadow: 0 12px 24px -12px rgba(19, 43, 70, 0.16);
+  }
+
+  .highlight-pill__media {
+    width: 64px;
+    height: 64px;
+    border-radius: 0.7rem;
+    overflow: hidden;
+    background: #efe7da;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 1.65rem;
+    font-weight: 400;
+    color: #132b46;
+  }
+
+  .highlight-pill__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .highlight-pill__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    min-width: 0;
+  }
+
+  .highlight-pill__cat {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #9a7b3b;
+  }
+
+  .highlight-pill__name {
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: #132b46;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .highlight-pill__price {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: #132b46;
+  }
+
+  /* SECCIÓN VACÍA O SIN RESULTADOS */
+  .menu__no-results {
+    text-align: center;
+    padding: 4rem 1.5rem;
+    background: #ffffff;
+    border: 1px dashed rgba(199, 163, 91, 0.55);
+    border-radius: 1.25rem;
+    margin: 2rem 0;
+  }
+
+  .menu__no-results-icon {
+    color: #c7a35b;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .menu__no-results h3 {
+    margin: 0 0 0.5rem;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 1.55rem;
+    font-weight: 400;
+    color: #132b46;
+  }
+
+  .menu__no-results p {
+    margin: 0;
+    color: #5c6b7d;
+    font-size: 0.92rem;
+  }
+
+  .menu__empty {
+    text-align: center;
+    padding: 5rem 1.5rem;
+  }
+
+  .menu__empty-illustration {
+    font-size: 3.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .menu__empty h3 {
+    margin: 0 0 0.5rem;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 1.75rem;
+    font-weight: 400;
+    color: #132b46;
+  }
+
+  .menu__empty p {
+    margin: 0;
+    color: #5c6b7d;
+  }
+
+  /* SECCIONES Y GRILLA */
+  .menu__sections {
+    display: flex;
+    flex-direction: column;
+    gap: 4.25rem;
+  }
+
+  .menu-section {
+    scroll-margin-top: 12.5rem;
+  }
+
+  .menu-section__header {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-bottom: 1.65rem;
+  }
+
+  .menu-section__title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8rem;
+    flex-shrink: 0;
+  }
+
+  .menu-section__title {
+    margin: 0;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: clamp(1.65rem, 3.2vw, 2.25rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    color: #132b46;
+  }
+
+  .menu-section__badge {
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #8a6b2f;
+    background: rgba(199, 163, 91, 0.14);
+    border: 1px solid rgba(199, 163, 91, 0.35);
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+  }
+
+  .menu-section__line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(199, 163, 91, 0.55) 0%,
+      rgba(19, 43, 70, 0.12) 60%,
+      transparent 100%
+    );
+  }
+
+  .menu-grid {
+    display: flex;
+    gap: 1.15rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 0.25rem;
+    padding: 0.25rem 0.25rem 0.9rem;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(199, 163, 91, 0.55) transparent;
+  }
+
+  .menu-grid::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .menu-grid::-webkit-scrollbar-track {
+    background: rgba(19, 43, 70, 0.05);
+    border-radius: 999px;
+  }
+
+  .menu-grid::-webkit-scrollbar-thumb {
+    background: rgba(199, 163, 91, 0.55);
+    border-radius: 999px;
+  }
+
+  .menu-grid::-webkit-scrollbar-thumb:hover {
+    background: #C7A35B;
+  }
+
+  .menu-grid > :global(.menu-card) {
+    flex: 0 0 260px;
+    scroll-snap-align: start;
+  }
+
+  @media (max-width: 520px) {
+    .menu-grid {
+      gap: 0.8rem;
+    }
+
+    .menu-grid > :global(.menu-card) {
+      flex: 0 0 205px;
+    }
+  }
+
+  /* FOOTER */
+  .site-footer {
+    background: #132b46;
+    border-top: 2px solid #c7a35b;
+    color: #f7f1e8;
+    padding: 3.5rem 1.5rem 5.5rem;
+  }
+
+  .site-footer__inner {
+    max-width: 76rem;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2.25rem;
+  }
+
+  .site-footer__brand {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .site-footer__logo {
+    width: 56px;
+    height: 50px;
+    border-radius: 0.75rem;
+    background: #f7f1e8;
+    border: 1px solid rgba(199, 163, 91, 0.55);
+    padding: 0.3rem;
+    object-fit: contain;
+  }
+
+  .site-footer__name {
+    margin: 0;
+    font-family: "Libre Caslon Display", Georgia, serif;
+    font-size: 1.4rem;
+    font-weight: 400;
+    color: #f7f1e8;
+  }
+
+  .site-footer__tagline {
+    margin: 0.2rem 0 0;
+    font-size: 0.85rem;
+    color: rgba(247, 241, 232, 0.72);
+  }
+
+  .site-footer__cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.75rem;
+    border-top: 1px solid rgba(199, 163, 91, 0.25);
+    padding-top: 1.75rem;
+  }
+
+  .site-footer__col h4 {
+    margin: 0 0 0.7rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #c7a35b;
+  }
+
+  .site-footer__col p {
+    margin: 0 0 0.4rem;
+    font-size: 0.85rem;
+    color: rgba(247, 241, 232, 0.8);
+    line-height: 1.55;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+
+  .site-footer__links a,
+  .site-footer__link-btn {
+    color: #f7f1e8;
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+
+  .site-footer__links a:hover,
+  .site-footer__link-btn:hover {
+    color: #c7a35b;
+    text-decoration: underline;
+  }
+
+  @media (max-width: 900px) {
+    .menu-hero__grid {
+      grid-template-columns: 1fr;
+      gap: 2.25rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .site-nav__inner {
+      padding: 0.65rem 1rem;
+      gap: 0.65rem;
+    }
+
+    .site-nav__logo-wrap {
+      height: 40px;
+    }
+
+    .site-nav__brand-name {
+      font-size: 1rem;
+    }
+
+    .site-nav__brand-sub,
+    .site-nav__cart-label {
+      display: none;
+    }
+
+    .site-nav__actions {
+      gap: 0.5rem;
+    }
+
+    .site-nav__cart-btn {
+      padding: 0.48rem 0.65rem;
+    }
+
+    .menu-hero {
+      padding: 2.25rem 1rem 2.5rem;
+    }
+
+    .menu__controls {
+      top: 60px;
+      padding: 0.75rem 1rem;
+    }
+
+    .menu__categories {
+      justify-content: flex-start;
+    }
+
+    .menu {
+      padding: 2rem 1rem 4.5rem;
+    }
+  }
+</style>

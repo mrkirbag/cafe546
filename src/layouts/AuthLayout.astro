@@ -1,0 +1,238 @@
+---
+import { brand, brandCssVariablesStyle } from '@/data/brand';
+import '@/styles/global.css';
+
+interface Props {
+  title?: string;
+}
+
+const { title = `Iniciar sesión | ${brand.name}` } = Astro.props;
+---
+
+<!doctype html>
+<html lang={brand.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      // 1. Silencia errores no controlados inyectados por extensiones del navegador
+      // (p. ej. Urban VPN Proxy con 200.js / 'M_ID') para evitar alertas falsas en consola.
+      const isExtensionNoise = (err) => {
+        const msg = typeof err === 'string' ? err : err?.message || '';
+        const stack = err?.stack || '';
+        return (
+          msg.includes("reading 'M_ID'") ||
+          msg.includes('M_ID') ||
+          stack.includes('200.js')
+        );
+      };
+
+      window.addEventListener('unhandledrejection', (event) => {
+        if (isExtensionNoise(event.reason)) {
+          event.preventDefault();
+        }
+      });
+
+      window.addEventListener('error', (event) => {
+        if (isExtensionNoise(event.error) || event.filename?.includes('200.js')) {
+          event.preventDefault();
+        }
+      });
+
+      // 2. Elimina atributos inyectados por extensiones del navegador
+      // (p. ej. Bitdefender) antes de que React hidrate, para evitar
+      // falsos positivos de "hydration mismatch".
+      (() => {
+        const ATTR = 'bis_skin_checked';
+
+        const strip = (node) => {
+          if (!node || node.nodeType !== 1) return;
+          node.removeAttribute(ATTR);
+        };
+
+        document.querySelectorAll(`[${ATTR}]`).forEach(strip);
+
+        const observer = new MutationObserver((mutations) => {
+          for (const mutation of mutations) {
+            if (mutation.type === 'attributes' && mutation.attributeName === ATTR) {
+              strip(mutation.target);
+            } else if (mutation.type === 'childList') {
+              mutation.addedNodes.forEach((node) => {
+                if (node.nodeType === 1) {
+                  strip(node);
+                  node.querySelectorAll?.(`[${ATTR}]`).forEach(strip);
+                }
+              });
+            }
+          }
+        });
+
+        observer.observe(document.documentElement, {
+          attributes: true,
+          childList: true,
+          subtree: true,
+        });
+      })();
+    </script>
+    <link rel="icon" type="image/png" href={brand.assets.favicon} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Montserrat:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>{title}</title>
+    <style is:global set:html={brandCssVariablesStyle()}></style>
+  </head>
+  <body>
+    <div class="auth">
+      <aside class="auth__brand">
+        <div class="auth__brand-overlay"></div>
+        <div class="auth__brand-content">
+          <img
+            src={brand.assets.logo}
+            alt={brand.name}
+            class="auth__logo"
+            width={220}
+            height={220}
+          />
+          <h1 class="auth__name">{brand.name}</h1>
+          <p class="auth__tagline">{brand.tagline}</p>
+          {
+            brand.contact.city && brand.contact.country && (
+              <p class="auth__location">
+                {brand.contact.city}, {brand.contact.country}
+              </p>
+            )
+          }
+        </div>
+      </aside>
+
+      <main class="auth__main">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>
+
+<style>
+  .auth {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 100vh;
+  }
+
+  .auth__brand {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: linear-gradient(155deg, #0E2036 0%, #132B46 55%, #1A3A5C 100%);
+    background-size: cover;
+    background-position: center;
+    border-right: 2px solid rgba(199, 163, 91, 0.45);
+  }
+
+  .auth__brand-overlay {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(
+        circle at 20% 80%,
+        rgba(199, 163, 91, 0.14) 0%,
+        transparent 52%
+      ),
+      radial-gradient(
+        circle at 80% 20%,
+        rgba(199, 163, 91, 0.1) 0%,
+        transparent 45%
+      );
+    pointer-events: none;
+  }
+
+  .auth__brand-content {
+    position: relative;
+    z-index: 1;
+    max-width: 28rem;
+    padding: 3rem;
+    text-align: center;
+    color: #F7F1E8;
+  }
+
+  .auth__logo {
+    width: min(11.5rem, 68%);
+    height: auto;
+    margin: 0 auto 1.75rem;
+    padding: 1.15rem;
+    background: #F7F1E8;
+    border: 1.5px solid rgba(199, 163, 91, 0.65);
+    border-radius: 1.25rem;
+    object-fit: contain;
+    box-shadow: 0 18px 40px -12px rgba(6, 15, 28, 0.5);
+  }
+
+  .auth__name {
+    margin: 0 0 0.75rem;
+    font-family: 'Libre Caslon Display', Georgia, serif;
+    font-size: clamp(2.15rem, 4vw, 2.9rem);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+    color: #F7F1E8;
+  }
+
+  .auth__tagline {
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.6;
+    color: rgba(247, 241, 232, 0.8);
+  }
+
+  .auth__location {
+    margin: 2rem 0 0;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #C7A35B;
+  }
+
+  .auth__main {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: #F7F1E8;
+  }
+
+  @media (max-width: 900px) {
+    .auth {
+      grid-template-columns: 1fr;
+    }
+
+    .auth__brand {
+      display: none;
+    }
+
+    .auth__main {
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+  }
+</style>
+
+<script define:vars={{ loginBackground: brand.assets.loginBackground }}>
+  if (loginBackground) {
+    const brandPanel = document.querySelector('.auth__brand');
+    if (brandPanel) {
+      const image = new Image();
+      image.onload = () => {
+        brandPanel.style.backgroundImage = `linear-gradient(145deg, rgb(26 26 46 / 88%), rgb(26 26 46 / 72%)), url('${loginBackground}')`;
+        brandPanel.style.backgroundSize = 'cover';
+        brandPanel.style.backgroundPosition = 'center';
+      };
+      image.src = loginBackground;
+    }
+  }
+</script>

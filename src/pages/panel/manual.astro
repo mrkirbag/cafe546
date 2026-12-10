@@ -1,0 +1,638 @@
+---
+import { brand } from '@/data/brand';
+import PanelLayout from '@/layouts/PanelLayout.astro';
+
+const sections = [
+  { id: 'intro', title: '¿Qué es este sistema?', role: 'Todos' },
+  { id: 'acceso', title: 'Cómo entrar al sistema', role: 'Todos' },
+  { id: 'carta-publica', title: 'Carta pública y pedidos online', role: 'Público / Admin' },
+  { id: 'panel-principal', title: 'Panel principal', role: 'Admin · Cajero · Mesero' },
+  { id: 'mesas', title: 'Mesas', role: 'Admin · Cajero · Mesero' },
+  { id: 'domicilios', title: 'Domicilios y para llevar', role: 'Admin · Cajero · Mesero' },
+  { id: 'comandas', title: 'Comandas y tickets', role: 'Admin · Cajero · Mesero' },
+  { id: 'cocina', title: 'Cocina (monitor en vivo)', role: 'Admin · Mesero · Cocina' },
+  { id: 'caja', title: 'Caja y propinas por moneda', role: 'Admin · Cajero' },
+  { id: 'propinas', title: 'Propinas y reparto manual', role: 'Solo Admin' },
+  { id: 'facturas', title: 'Facturas', role: 'Admin · Cajero' },
+  { id: 'catalogo', title: 'Catálogo de productos', role: 'Solo Admin' },
+  { id: 'inventario', title: 'Inventario', role: 'Solo Admin' },
+  { id: 'flujo-caja', title: 'Flujo de caja', role: 'Solo Admin' },
+  { id: 'reportes', title: 'Reportes', role: 'Solo Admin' },
+  { id: 'tasas', title: 'Tasas de cambio', role: 'Solo Admin' },
+  { id: 'usuarios', title: 'Usuarios y roles', role: 'Solo Admin' },
+  { id: 'faq', title: 'Preguntas frecuentes', role: 'Todos' },
+];
+---
+
+<PanelLayout title={`Manual de Uso | ${brand.name}`}>
+  <div class="manual-page">
+    <header class="manual-hero">
+      <div class="manual-hero__text">
+        <span class="manual-hero__eyebrow">Guía operativa del sistema</span>
+        <h1 class="manual-hero__title">Manual de Uso — {brand.name}</h1>
+        <p class="manual-hero__subtitle">
+          Guía paso a paso para administradores, cajeros, meseros y cocina. Usa el índice lateral o busca cualquier módulo para ir directo a sus instrucciones.
+        </p>
+      </div>
+
+      <div class="manual-search">
+        <input
+          type="search"
+          id="manual-search"
+          placeholder="Buscar tema (ej. propinas, ojito, tasas, ticket, whatsapp)…"
+          aria-label="Buscar en el manual"
+        />
+      </div>
+    </header>
+
+    <div class="manual-layout">
+      <!-- ÍNDICE LATERAL -->
+      <aside class="manual-toc" aria-label="Índice del manual">
+        <div class="manual-toc__card">
+          <h2 class="manual-toc__title">Índice</h2>
+          <nav class="manual-toc__list">
+            {sections.map((sec, idx) => (
+              <a href={`#${sec.id}`} class="manual-toc__link" data-toc-link={sec.id}>
+                <span class="manual-toc__num">{String(idx + 1).padStart(2, '0')}</span>
+                <span class="manual-toc__label">{sec.title}</span>
+              </a>
+            ))}
+          </nav>
+        </div>
+      </aside>
+
+      <!-- CONTENIDO DETALLADO -->
+      <div class="manual-content" id="manual-content">
+        <article class="manual-section" id="intro" data-manual-section>
+          <div class="manual-section__head">
+            <h2>1. ¿Qué es este sistema?</h2>
+            <span class="manual-badge">Todos</span>
+          </div>
+          <p>
+            Es la plataforma de <strong>{brand.name}</strong> para operar la carta digital pública, recibir pedidos online por WhatsApp, tomar comandas en mesa y domicilios, cobrar en caja multimoneda (<strong>USD</strong> como moneda base, con conversión automática a <strong>COP</strong> y <strong>BS</strong>), controlar inventario, registrar propinas y consultar reportes.
+          </p>
+        </article>
+
+        <article class="manual-section" id="acceso" data-manual-section>
+          <div class="manual-section__head">
+            <h2>2. Cómo entrar al sistema</h2>
+            <span class="manual-badge">Todos</span>
+          </div>
+          <ol class="manual-steps">
+            <li>Abre el navegador e ingresa a <code>/login</code> (o haz clic en <strong>Acceso personal</strong> en el pie de página de la carta pública).</li>
+            <li>Introduce tu <strong>usuario</strong> y <strong>contraseña</strong>.</li>
+            <li>Pulsa <strong>Iniciar sesión</strong>. El sistema te llevará automáticamente a la pantalla principal de tu rol.</li>
+          </ol>
+          <div class="manual-callout manual-callout--tip">
+            <strong>Tip:</strong> Si olvidaste tu clave, pídele al administrador que la actualice desde el módulo <strong>Usuarios</strong>.
+          </div>
+        </article>
+
+        <article class="manual-section" id="carta-publica" data-manual-section>
+          <div class="manual-section__head">
+            <h2>3. Carta pública y pedidos online (<code>/</code>)</h2>
+            <span class="manual-badge">Público / Admin</span>
+          </div>
+          <p>La página principal es la carta digital para clientes:</p>
+          <ul class="manual-list">
+            <li><strong>Selector multimoneda (USD | COP | BS):</strong> en la barra superior, el cliente cambia la moneda en tiempo real. Los precios base están en <strong>USD ($)</strong>.</li>
+            <li><strong>Galería automática:</strong> debajo de la portada se muestra el carrusel automático de fotografías del local con vista ampliada al hacer clic.</li>
+            <li><strong>Menú por categorías:</strong> cada categoría se presenta como un carrusel horizontal con buscador en vivo y filtros por categoría.</li>
+            <li><strong>Detalle del producto:</strong> permite elegir cantidad y adicionales disponibles.</li>
+            <li><strong>Carrito lateral (Mi pedido):</strong> incluye el carrusel <strong>"No olvides llevar"</strong> con hasta 5 recomendaciones rápidas, retiro automático si un producto fue ocultado desde el catálogo y envío directo del pedido por <strong>WhatsApp</strong>.</li>
+          </ul>
+        </article>
+
+        <article class="manual-section" id="panel-principal" data-manual-section>
+          <div class="manual-section__head">
+            <h2>4. Panel principal</h2>
+            <span class="manual-badge">Admin · Cajero · Mesero</span>
+          </div>
+          <p>
+            Muestra en tiempo real un resumen operativo de las <strong>mesas</strong> del local y de los <strong>domicilios / pedidos para llevar</strong> activos. Desde la barra lateral izquierda puedes navegar a cualquier módulo permitido para tu rol.
+          </p>
+        </article>
+
+        <article class="manual-section" id="mesas" data-manual-section>
+          <div class="manual-section__head">
+            <h2>5. Mesas</h2>
+            <span class="manual-badge">Admin · Cajero · Mesero</span>
+          </div>
+          <p>Controla la ocupación de cada mesa del local:</p>
+          <ul class="manual-list">
+            <li><strong>Libre:</strong> disponible para abrir una comanda nueva con un clic.</li>
+            <li><strong>Ocupada:</strong> tiene una comanda activa pendiente de cobro.</li>
+            <li><strong>Limpieza:</strong> al cobrar una comanda en caja, la mesa pasa automáticamente a <em>limpieza</em>. Cuando el personal la limpie, márcala como <strong>Libre</strong>.</li>
+          </ul>
+        </article>
+
+        <article class="manual-section" id="domicilios" data-manual-section>
+          <div class="manual-section__head">
+            <h2>6. Domicilios y para llevar</h2>
+            <span class="manual-badge">Admin · Cajero · Mesero</span>
+          </div>
+          <ol class="manual-steps">
+            <li>Entra a <strong>Domicilios</strong> y haz clic en <strong>Nuevo domicilio</strong>.</li>
+            <li>Elige modalidad (<strong>Domicilio</strong> o <strong>Para llevar</strong>), completa nombre, teléfono, dirección y cuándo se cobra (<strong>Contra entrega</strong> o <strong>Prepagado</strong>).</li>
+            <li>Si el pedido tiene costo de envío, puedes ingresarlo al crearlo o asignarlo luego con el botón <strong>Asignar delivery</strong> mientras la comanda siga pendiente.</li>
+            <li>Usa el botón <strong>Avisar por WhatsApp</strong> para enviar automáticamente el mensaje de confirmación al cliente.</li>
+          </ol>
+        </article>
+
+        <article class="manual-section" id="comandas" data-manual-section>
+          <div class="manual-section__head">
+            <h2>7. Comandas y tickets</h2>
+            <span class="manual-badge">Admin · Cajero · Mesero</span>
+          </div>
+          <ol class="manual-steps">
+            <li>Crea una comanda desde <strong>Comandas → Nueva comanda</strong> o haciendo clic en una mesa libre.</li>
+            <li>Agrega productos y adicionales; puedes ajustar cantidades o eliminar ítems mientras esté en estado <code>pendiente</code>.</li>
+            <li>
+              <strong>Impresión antes o después de cobrar:</strong>
+              <ul>
+                <li>Antes de cobrar (<code>pendiente</code>): tienes <strong>Ticket de cocina</strong> (para preparar de una vez) e <strong>Imprimir ticket</strong> (pre-cuenta).</li>
+                <li>Después de cobrar (<code>entregado</code>): también puedes abrir <strong>Ver ticket de cocina</strong> en cualquier momento.</li>
+              </ul>
+            </li>
+          </ol>
+        </article>
+
+        <article class="manual-section" id="cocina" data-manual-section>
+          <div class="manual-section__head">
+            <h2>8. Cocina (monitor en vivo)</h2>
+            <span class="manual-badge">Admin · Mesero · Cocina</span>
+          </div>
+          <p>
+            El flujo de cocina está optimizado para agilizar la atención sin pasos innecesarios:
+          </p>
+          <ul class="manual-list">
+            <li>Al cobrar una comanda en caja, pasa <strong>directamente a <code>entregado</code></strong> sin tener que pulsar manualmente "Marcar listo".</li>
+            <li>La pantalla de <strong>Cocina</strong> funciona como monitor en vivo mostrando los pedidos cobrados de las <strong>últimas 2 horas</strong> (y cualquier comanda legacy pendiente de despacho).</li>
+            <li>En pedidos de domicilio o para llevar, incluye el botón directo <strong>Avisar por WhatsApp</strong>.</li>
+          </ul>
+        </article>
+
+        <article class="manual-section" id="caja" data-manual-section>
+          <div class="manual-section__head">
+            <h2>9. Caja y propinas por moneda</h2>
+            <span class="manual-badge">Admin · Cajero</span>
+          </div>
+          <h3>Abrir y cerrar turno</h3>
+          <ol class="manual-steps">
+            <li>Al iniciar el día, abre la caja en <strong>Caja → Abrir caja</strong> indicando el saldo inicial en <strong>COP</strong> y <strong>USD</strong>.</li>
+            <li>Al finalizar la jornada, entra a <strong>Cerrar caja</strong> e ingresa el conteo físico en COP y USD para registrar el cuadre.</li>
+          </ol>
+          <h3>Cobrar comandas y registrar propinas</h3>
+          <ol class="manual-steps">
+            <li>Haz clic en el pedido pendiente que vas a cobrar.</li>
+            <li>Selecciona uno o varios métodos de pago (Efectivo, Nequi, Bancolombia, Punto de Venta, Pago Móvil, USD Efectivo, Zelle, Binance USDT o Divisas). Puedes dividir el pago con <strong>Agregar otro pago</strong>.</li>
+            <li>En la sección <strong>Propinas por moneda (opcional)</strong>, ingresa el monto de propina recibido en <strong>USD ($)</strong>, <strong>COP ($)</strong> y/o <strong>BS (Bs.)</strong>. Se registra aparte de la venta.</li>
+            <li>Pulsa <strong>Confirmar cobro</strong> y luego imprime o visualiza el ticket.</li>
+          </ol>
+          <div class="manual-callout manual-callout--warn">
+            <strong>Importante:</strong> No se pueden cobrar pedidos si la caja está cerrada.
+          </div>
+        </article>
+
+        <article class="manual-section" id="propinas" data-manual-section>
+          <div class="manual-section__head">
+            <h2>10. Propinas y reparto manual</h2>
+            <span class="manual-badge manual-badge--admin">Solo Admin</span>
+          </div>
+          <ol class="manual-steps">
+            <li>Ve a <strong>Estadísticas y reportes → Propinas</strong>.</li>
+            <li>Elige el rango exacto de <strong>fecha y hora</strong> (<code>Desde</code> / <code>Hasta</code>) o usa los botones rápidos (<em>Hoy, Últimas 12 h, Esta semana, Este mes</em>).</li>
+            <li>Revisa los totales acumulados en <strong>USD</strong>, <strong>COP</strong>, <strong>BS</strong> y el <strong>Equivalente total</strong> en USD.</li>
+            <li>
+              En <strong>Subdividir manualmente entre empleados</strong>:
+              <ul>
+                <li>Selecciona empleados del sistema o agrega personas manualmente (p. ej. cocina).</li>
+                <li>Cambia entre modo <strong>Por %</strong> (ej. 60% / 40%) o <strong>Por montos</strong> (ingresando USD, COP y BS directo para cada persona).</li>
+                <li>Usa <strong>Igualar</strong> si deseas partir de una división equitativa y ajustarla manualmente.</li>
+              </ul>
+            </li>
+            <li>Consulta en la tabla inferior el detalle individual de cada propina con enlace a su comanda.</li>
+          </ol>
+        </article>
+
+        <article class="manual-section" id="facturas" data-manual-section>
+          <div class="manual-section__head">
+            <h2>11. Facturas</h2>
+            <span class="manual-badge">Admin · Cajero</span>
+          </div>
+          <p>
+            Historial de todos los pedidos cobrados. Permite buscar por cliente o número de comanda, filtrar por fecha y reimprimir el ticket de venta.
+          </p>
+        </article>
+
+        <article class="manual-section" id="catalogo" data-manual-section>
+          <div class="manual-section__head">
+            <h2>12. Catálogo de productos</h2>
+            <span class="manual-badge manual-badge--admin">Solo Admin</span>
+          </div>
+          <ul class="manual-list">
+            <li><strong>Crear y editar:</strong> define nombre, precio en <strong>USD</strong>, categoría, descripción, imagen y si descuenta inventario.</li>
+            <li><strong>Ojito de visualización:</strong> cada fila tiene un botón con icono de ojo (<code>Mostrar / Ocultar</code>) para ocultar temporalmente un producto de la carta pública sin borrarlo. Si un cliente ya lo tenía en su carrito, el sistema lo retira automáticamente al abrir el carrito.</li>
+          </ul>
+        </article>
+
+        <article class="manual-section" id="inventario" data-manual-section>
+          <div class="manual-section__head">
+            <h2>13. Inventario</h2>
+            <span class="manual-badge manual-badge--admin">Solo Admin</span>
+          </div>
+          <p>
+            Control manual de insumos (cajas, unidades, bolsas, kg, litros) con alertas de stock mínimo e historial de entradas y salidas.
+          </p>
+        </article>
+
+        <article class="manual-section" id="flujo-caja" data-manual-section>
+          <div class="manual-section__head">
+            <h2>14. Flujo de caja</h2>
+            <span class="manual-badge manual-badge--admin">Solo Admin</span>
+          </div>
+          <p>
+            Muestra el historial de aperturas y cierres de caja, diferencias de conteo y exportación de órdenes del día en PDF.
+          </p>
+        </article>
+
+        <article class="manual-section" id="reportes" data-manual-section>
+          <div class="manual-section__head">
+            <h2>15. Reportes</h2>
+            <span class="manual-badge manual-badge--admin">Solo Admin</span>
+          </div>
+          <p>
+            Estadísticas de ventas por período, productos más vendidos, desglose por método de pago/tipo de pedido y descarga de reporte en PDF.
+          </p>
+        </article>
+
+        <article class="manual-section" id="tasas" data-manual-section>
+          <div class="manual-section__head">
+            <h2>16. Tasas de cambio</h2>
+            <span class="manual-badge manual-badge--admin">Solo Admin</span>
+          </div>
+          <p>
+            La moneda principal del sistema es <strong>USD ($)</strong>. Desde <strong>Configuración → Tasas de cambio</strong> actualizas:
+          </p>
+          <ul class="manual-list">
+            <li><strong>Tasa COP:</strong> cuántos pesos colombianos equivale <code>1 USD</code>.</li>
+            <li><strong>Tasa BS:</strong> cuántos bolívares equivale <code>1 USD</code>.</li>
+          </ul>
+          <p>Ambas conversiones multiplican el monto en USD por la tasa configurada.</p>
+        </article>
+
+        <article class="manual-section" id="usuarios" data-manual-section>
+          <div class="manual-section__head">
+            <h2>17. Usuarios y roles</h2>
+            <span class="manual-badge manual-badge--admin">Solo Admin</span>
+          </div>
+          <ul class="manual-list">
+            <li><strong>Administrador:</strong> acceso total a todos los módulos.</li>
+            <li><strong>Cajero:</strong> Panel Principal, Mesas, Domicilios, Comandas, Caja y Facturas.</li>
+            <li><strong>Mesero:</strong> Panel Principal, Mesas, Domicilios, Comandas y Cocina.</li>
+            <li><strong>Cocina:</strong> Monitor de Cocina.</li>
+          </ul>
+        </article>
+
+        <article class="manual-section" id="faq" data-manual-section>
+          <div class="manual-section__head">
+            <h2>18. Preguntas frecuentes</h2>
+            <span class="manual-badge">Todos</span>
+          </div>
+          <div class="manual-faq">
+            <div>
+              <strong>¿Puedo imprimir el ticket de cocina antes de cobrar?</strong>
+              <p>Sí. En el detalle de la comanda pendiente aparece <strong>Ticket de cocina</strong> antes de cobrar, y después de cobrar sigue disponible <strong>Ver ticket de cocina</strong>.</p>
+            </div>
+            <div>
+              <strong>¿Por qué no puedo cobrar un pedido?</strong>
+              <p>Verifica en el módulo <strong>Caja</strong> que haya un turno abierto.</p>
+            </div>
+            <div>
+              <strong>¿Las propinas se suman a las ventas del reporte?</strong>
+              <p>No. Se guardan por separado por moneda en el módulo <strong>Propinas</strong> para que no alteren la facturación de ventas.</p>
+            </div>
+            <div>
+              <strong>¿Cómo cierro sesión?</strong>
+              <p>En la parte inferior del menú lateral izquierdo haz clic en <strong>Cerrar sesión</strong>.</p>
+            </div>
+          </div>
+        </article>
+
+        <p class="manual-empty" id="manual-empty" hidden>
+          No se encontraron secciones que coincidan con tu búsqueda.
+        </p>
+      </div>
+    </div>
+  </div>
+</PanelLayout>
+
+<script>
+  const searchInput = document.getElementById('manual-search') as HTMLInputElement | null;
+  const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-manual-section]'));
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  const emptyState = document.getElementById('manual-empty');
+
+  searchInput?.addEventListener('input', () => {
+    const query = searchInput.value.trim().toLowerCase();
+    let visibleCount = 0;
+
+    sections.forEach((section) => {
+      const text = (section.textContent ?? '').toLowerCase();
+      const match = !query || text.includes(query);
+      section.hidden = !match;
+      if (match) visibleCount++;
+
+      const tocLink = tocLinks.find((l) => l.dataset.tocLink === section.id);
+      if (tocLink) {
+        tocLink.style.opacity = match ? '1' : '0.35';
+      }
+    });
+
+    if (emptyState) {
+      emptyState.hidden = visibleCount > 0;
+    }
+  });
+</script>
+
+<style>
+  .manual-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .manual-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 1.5rem 1.75rem;
+    border-radius: 1rem;
+    background: #132B46;
+    color: #F7F1E8;
+    border-bottom: 2px solid #C7A35B;
+  }
+
+  .manual-hero__text {
+    max-width: 42rem;
+  }
+
+  .manual-hero__eyebrow {
+    display: inline-block;
+    margin-bottom: 0.45rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #C7A35B;
+  }
+
+  .manual-hero__title {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    font-weight: 700;
+    color: #F7F1E8;
+  }
+
+  .manual-hero__subtitle {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: rgba(247, 241, 232, 0.82);
+  }
+
+  .manual-search {
+    flex: 1 1 260px;
+    max-width: 340px;
+  }
+
+  .manual-search input {
+    width: 100%;
+    padding: 0.7rem 1rem;
+    border-radius: 999px;
+    border: 1px solid rgba(199, 163, 91, 0.5);
+    background: rgba(247, 241, 232, 0.1);
+    color: #F7F1E8;
+    font-size: 0.85rem;
+    outline: none;
+  }
+
+  .manual-search input::placeholder {
+    color: rgba(247, 241, 232, 0.65);
+  }
+
+  .manual-search input:focus {
+    border-color: #C7A35B;
+    background: rgba(247, 241, 232, 0.16);
+  }
+
+  .manual-layout {
+    display: grid;
+    grid-template-columns: 270px minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .manual-toc {
+    position: sticky;
+    top: 1rem;
+  }
+
+  .manual-toc__card {
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    background: var(--color-surface);
+  }
+
+  .manual-toc__title {
+    margin: 0 0 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-primary);
+  }
+
+  .manual-toc__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    max-height: calc(100vh - 8rem);
+    overflow-y: auto;
+  }
+
+  .manual-toc__link {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.4rem 0.55rem;
+    border-radius: 0.5rem;
+    text-decoration: none;
+    color: var(--color-text);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .manual-toc__link:hover {
+    background: color-mix(in srgb, var(--color-secondary) 14%, var(--color-background));
+    color: var(--color-primary);
+  }
+
+  .manual-toc__num {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #9A7B3B;
+    flex-shrink: 0;
+  }
+
+  .manual-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    min-width: 0;
+  }
+
+  .manual-section {
+    scroll-margin-top: 1.25rem;
+    padding: 1.35rem 1.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    line-height: 1.6;
+  }
+
+  .manual-section[hidden] {
+    display: none;
+  }
+
+  .manual-section__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .manual-section__head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--color-primary);
+  }
+
+  .manual-section h3 {
+    margin: 1rem 0 0.45rem;
+    font-size: 0.95rem;
+    color: var(--color-text);
+  }
+
+  .manual-section p {
+    margin: 0 0 0.65rem;
+    font-size: 0.9rem;
+    color: var(--color-text);
+  }
+
+  .manual-badge {
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: color-mix(in srgb, var(--color-secondary) 16%, white);
+    color: #132B46;
+    border: 1px solid rgba(199, 163, 91, 0.45);
+  }
+
+  .manual-badge--admin {
+    background: #132B46;
+    color: #F7F1E8;
+    border-color: #132B46;
+  }
+
+  .manual-steps,
+  .manual-list {
+    margin: 0.4rem 0 0.5rem;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    font-size: 0.88rem;
+  }
+
+  .manual-steps ul {
+    margin-top: 0.35rem;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .manual-callout {
+    margin-top: 0.85rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.65rem;
+    font-size: 0.85rem;
+  }
+
+  .manual-callout--tip {
+    background: color-mix(in srgb, var(--color-secondary) 12%, var(--color-background));
+    border-left: 3px solid #C7A35B;
+  }
+
+  .manual-callout--warn {
+    background: color-mix(in srgb, var(--color-error) 8%, white);
+    border-left: 3px solid var(--color-error);
+    color: var(--color-error);
+  }
+
+  .manual-faq {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .manual-faq strong {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.9rem;
+    color: var(--color-primary);
+  }
+
+  .manual-faq p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--color-text-muted);
+  }
+
+  .manual-empty {
+    padding: 2rem;
+    text-align: center;
+    border: 1px dashed var(--color-border);
+    border-radius: 1rem;
+    color: var(--color-text-muted);
+  }
+
+  @media (max-width: 960px) {
+    .manual-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .manual-toc {
+      position: static;
+    }
+
+    .manual-toc__list {
+      max-height: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    }
+  }
+</style>
