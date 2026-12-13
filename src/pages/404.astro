@@ -1,0 +1,190 @@
+---
+import { brand, brandCssVariablesStyle } from '@/data/brand';
+import '@/styles/global.css';
+
+const title = `Página no encontrada | ${brand.name}`;
+---
+
+<!doctype html>
+<html lang={brand.locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/png" href={brand.assets.favicon} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Montserrat:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>{title}</title>
+    <style is:global set:html={brandCssVariablesStyle()}></style>
+  </head>
+  <body>
+    <main class="nf">
+      <div class="nf__glow" aria-hidden="true"></div>
+
+      <section class="nf__card">
+        <a href="/" class="nf__logo-link" aria-label={`Ir al inicio de ${brand.name}`}>
+          <img src={brand.assets.logo} alt={brand.name} class="nf__logo" width={96} height={96} />
+        </a>
+
+        <p class="nf__code" aria-hidden="true">404</p>
+        <h1 class="nf__title">Esta página no está en la carta</h1>
+        <p class="nf__text">
+          La dirección que buscas no existe o fue movida. Vuelve al inicio y sigue disfrutando de tu pausa.
+        </p>
+
+        <div class="nf__actions">
+          <a href="/" class="nf__btn nf__btn--primary">Ver la carta</a>
+          <a href="/panel" class="nf__btn nf__btn--ghost">Ir al panel</a>
+        </div>
+
+        <p class="nf__tagline">{brand.tagline}</p>
+      </section>
+    </main>
+  </body>
+</html>
+
+<style>
+  .nf {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 1.5rem;
+    overflow: hidden;
+    background: linear-gradient(155deg, #0e2036 0%, var(--color-primary) 55%, #1a3a5c 100%);
+  }
+
+  .nf__glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 18% 82%, rgb(199 163 91 / 16%) 0%, transparent 50%),
+      radial-gradient(circle at 82% 18%, rgb(199 163 91 / 12%) 0%, transparent 45%);
+    pointer-events: none;
+  }
+
+  .nf__card {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 30rem;
+    padding: clamp(2rem, 6vw, 3rem) clamp(1.5rem, 5vw, 2.75rem);
+    border: 1.5px solid rgb(199 163 91 / 45%);
+    border-radius: 1.5rem;
+    background: var(--color-background);
+    box-shadow: 0 24px 60px -18px rgb(6 15 28 / 60%);
+    text-align: center;
+  }
+
+  .nf__logo-link {
+    display: inline-block;
+  }
+
+  .nf__logo {
+    width: 5rem;
+    height: 5rem;
+    margin: 0 auto;
+    padding: 0.6rem;
+    border: 1.5px solid rgb(199 163 91 / 60%);
+    border-radius: 1rem;
+    background: #fff;
+    object-fit: contain;
+  }
+
+  .nf__code {
+    margin: 1.25rem 0 0;
+    font-family: 'Libre Caslon Display', Georgia, serif;
+    font-size: clamp(4.5rem, 18vw, 6.5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: var(--color-secondary);
+  }
+
+  .nf__title {
+    margin: 0.5rem 0 0;
+    font-family: 'Libre Caslon Display', Georgia, serif;
+    font-size: clamp(1.5rem, 5vw, 1.9rem);
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--color-primary);
+  }
+
+  .nf__text {
+    margin: 0.875rem auto 0;
+    max-width: 24rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  .nf__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .nf__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 9rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.75rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .nf__btn--primary {
+    border: 1.5px solid var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+
+  .nf__btn--primary:hover {
+    background: #1b3b5f;
+    border-color: #1b3b5f;
+  }
+
+  .nf__btn--ghost {
+    border: 1.5px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-primary);
+  }
+
+  .nf__btn--ghost:hover {
+    border-color: var(--color-secondary);
+    color: var(--color-primary);
+  }
+
+  .nf__btn:focus-visible {
+    outline: 3px solid rgb(199 163 91 / 55%);
+    outline-offset: 2px;
+  }
+
+  .nf__tagline {
+    margin: 2rem 0 0;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-secondary);
+  }
+
+  @media (max-width: 420px) {
+    .nf__btn {
+      flex: 1 1 100%;
+    }
+  }
+</style>

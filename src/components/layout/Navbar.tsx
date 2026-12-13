@@ -13,14 +13,7 @@ type NavbarProps = {
   role: UserRole;
 };
 
-const roleLabels: Record<UserRole, string> = {
-  admin: 'Administrador',
-  cajero: 'Cajero',
-  mesero: 'Mesero',
-  cocina: 'Cocina',
-};
-
-export default function Navbar({ currentPath, username, role }: NavbarProps) {
+export default function Navbar({ currentPath, role }: NavbarProps) {
   const [open, setOpen] = useState(false);
   const sections = getNavSectionsForRole(role);
 
@@ -143,16 +136,6 @@ export default function Navbar({ currentPath, username, role }: NavbarProps) {
         <nav className="navbar__nav">{navContent}</nav>
 
         <div className="navbar__footer">
-          <div className="navbar__user">
-            <span className="navbar__avatar" aria-hidden>
-              {username.charAt(0).toUpperCase()}
-            </span>
-            <div className="navbar__user-info">
-              <span className="navbar__username">{username}</span>
-              <span className="navbar__role">{roleLabels[role]}</span>
-            </div>
-          </div>
-
           <form action="/api/auth/logout" method="post" className="navbar__logout-form">
             <button type="submit" className="navbar__logout">
               <LogOut size={18} strokeWidth={2} aria-hidden />

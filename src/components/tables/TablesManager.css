@@ -143,6 +143,305 @@
   font-size: 0.875rem;
 }
 
+/* ── Banner de edición ─────────────────────────────── */
+
+.tables-manager__edit-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, white);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--color-primary) 6%, white);
+  color: var(--color-text);
+  font-size: 0.875rem;
+}
+
+.tables-manager__edit-banner > svg {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.tables-manager__edit-banner > span {
+  flex: 1 1 16rem;
+}
+
+.tables-manager__banner-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.tables-manager__banner-link:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* ── Plano del local ───────────────────────────────── */
+
+.tables-floor__scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 4%);
+}
+
+/*
+ * El viewport recorta verticalmente el plano (16:9) a la franja ocupada por
+ * las mesas; su altura y el desplazamiento del plano se calculan en JS.
+ * Sin JS/medición, cae al plano completo por aspect-ratio.
+ */
+.tables-floor__viewport {
+  position: relative;
+  width: 100%;
+  min-width: 640px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--color-background) 45%, white);
+  transition: height 0.3s ease;
+}
+
+.tables-floor__viewport[style*='height'] {
+  aspect-ratio: auto;
+}
+
+.tables-floor {
+  --floor-line: color-mix(in srgb, var(--color-border) 55%, transparent);
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    top 0.3s ease,
+    background-color 0.2s ease;
+}
+
+/* Cuadrícula visible solo al editar (líneas cada 5 %, cuadradas en 16:9). */
+.tables-floor--editing {
+  --floor-line: color-mix(in srgb, var(--color-primary) 14%, transparent);
+
+  background-color: color-mix(in srgb, var(--color-primary) 3%, white);
+  background-image:
+    linear-gradient(to right, var(--floor-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--floor-line) 1px, transparent 1px);
+  background-size: 5% 8.889%;
+  outline: 2px dashed color-mix(in srgb, var(--color-primary) 35%, transparent);
+  outline-offset: -6px;
+}
+
+/* Contenedor posicionado: centra la mesa en sus coordenadas. */
+.tables-floor__item {
+  position: absolute;
+  width: clamp(4.75rem, 10.5cqw, 7rem);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  transition:
+    left 0.25s ease,
+    top 0.25s ease;
+}
+
+.tables-floor__item--dragging {
+  z-index: 20;
+  transition: none;
+}
+
+/* Mesa */
+.tables-floor__table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.4rem;
+  border: 2px solid var(--table-border);
+  border-radius: 22%;
+  background: var(--table-bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+  color: var(--color-text);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.tables-floor__table:hover {
+  border-color: var(--table-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--table-accent) 18%, transparent);
+}
+
+.tables-floor__table:focus-visible {
+  outline: none;
+  border-color: var(--table-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 30%, transparent);
+}
+
+.tables-floor__table--libre {
+  --table-accent: var(--color-success);
+  --table-border: color-mix(in srgb, var(--color-success) 35%, white);
+  --table-bg: color-mix(in srgb, var(--color-success) 7%, white);
+}
+
+.tables-floor__table--ocupada {
+  --table-accent: var(--color-error);
+  --table-border: color-mix(in srgb, var(--color-error) 40%, white);
+  --table-bg: color-mix(in srgb, var(--color-error) 9%, white);
+}
+
+.tables-floor__table--limpieza {
+  --table-accent: var(--color-error);
+  --table-border: color-mix(in srgb, var(--color-error) 70%, white);
+  --table-bg: color-mix(in srgb, var(--color-error) 16%, white);
+}
+
+.tables-floor__number {
+  font-size: clamp(1.1rem, 2.6cqw, 1.6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.tables-floor__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  max-width: 100%;
+  padding: 0.125rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--table-accent) 14%, white);
+  color: color-mix(in srgb, var(--table-accent) 85%, black);
+  font-size: clamp(0.5625rem, 1.05cqw, 0.6875rem);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tables-floor__table--limpieza .tables-floor__status {
+  background: var(--color-error);
+  color: #fff;
+}
+
+.tables-floor__capacity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: clamp(0.625rem, 1.1cqw, 0.75rem);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.tables-floor__table--busy {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+/* Modo edición */
+.tables-floor__table--editable {
+  cursor: grab;
+  touch-action: none;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--color-primary) 45%, white);
+}
+
+.tables-floor__table--editable:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent);
+}
+
+.tables-floor__item--dragging .tables-floor__table {
+  cursor: grabbing;
+  border-style: solid;
+  border-color: var(--color-primary);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent),
+    0 12px 24px rgb(0 0 0 / 14%);
+}
+
+/* Acciones de admin (editar / eliminar) */
+.tables-floor__actions {
+  position: absolute;
+  top: -0.55rem;
+  right: -0.55rem;
+  display: flex;
+  gap: 0.2rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.tables-floor__item:hover .tables-floor__actions,
+.tables-floor__item:focus-within .tables-floor__actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .tables-floor__actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.tables-floor__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.tables-floor__action:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.tables-floor__action--danger:hover {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tables-floor__viewport,
+  .tables-floor,
+  .tables-floor__item,
+  .tables-floor__table,
+  .tables-floor__actions {
+    transition: none;
+  }
+}
+
 .tables-manager__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));

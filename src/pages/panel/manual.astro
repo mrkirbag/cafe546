@@ -109,7 +109,7 @@ const sections = [
             <span class="manual-badge">Admin · Cajero · Mesero</span>
           </div>
           <p>
-            Muestra en tiempo real un resumen operativo de las <strong>mesas</strong> del local y de los <strong>domicilios / pedidos para llevar</strong> activos. Desde la barra lateral izquierda puedes navegar a cualquier módulo permitido para tu rol.
+            Muestra en tiempo real un resumen operativo de las <strong>mesas</strong> del local (en forma de <strong>croquis</strong>, igual que en el módulo Mesas) y de los <strong>domicilios / pedidos para llevar</strong> activos. Desde la barra lateral izquierda puedes navegar a cualquier módulo permitido para tu rol.
           </p>
         </article>
 
@@ -118,12 +118,34 @@ const sections = [
             <h2>5. Mesas</h2>
             <span class="manual-badge">Admin · Cajero · Mesero</span>
           </div>
-          <p>Controla la ocupación de cada mesa del local:</p>
+          <p>
+            Las mesas se muestran en un <strong>croquis</strong> que representa la distribución física del local. El color de cada mesa indica su estado:
+          </p>
           <ul class="manual-list">
-            <li><strong>Libre:</strong> disponible para abrir una comanda nueva con un clic.</li>
-            <li><strong>Ocupada:</strong> tiene una comanda activa pendiente de cobro.</li>
-            <li><strong>Limpieza:</strong> al cobrar una comanda en caja, la mesa pasa automáticamente a <em>limpieza</em>. Cuando el personal la limpie, márcala como <strong>Libre</strong>.</li>
+            <li><strong>Libre (verde):</strong> disponible. Toca la mesa para abrir una comanda nueva.</li>
+            <li><strong>Ocupada (rojo):</strong> tiene una comanda activa pendiente de cobro. Toca la mesa para ver su comanda.</li>
+            <li><strong>Por limpiar (rojo intenso):</strong> al cobrar una comanda en caja, la mesa pasa automáticamente a <em>limpieza</em>. Cuando el personal la limpie, toca la mesa para dejarla <strong>Libre</strong>.</li>
           </ul>
+          <p>Cada mesa muestra su número, su estado y la cantidad de personas que admite.</p>
+
+          <h3>Editar el croquis (solo administrador)</h3>
+          <ol class="manual-steps">
+            <li>Pulsa <strong>Editar croquis</strong>, en Mesas o en el Panel principal.</li>
+            <li>Se muestra el plano completo con una cuadrícula de guía. <strong>Arrastra</strong> cada mesa con el mouse o con el dedo hasta su ubicación real en el local. Las mesas se ajustan solas a la cuadrícula para que queden alineadas.</li>
+            <li>También puedes seleccionar una mesa y moverla con las <strong>flechas del teclado</strong>.</li>
+            <li>Si quieres empezar de cero, usa <strong>Ordenar en cuadrícula</strong> para acomodar todas las mesas automáticamente.</li>
+            <li>Pulsa <strong>Guardar croquis</strong> para aplicar los cambios, o <strong>Cancelar</strong> para descartarlos.</li>
+          </ol>
+          <div class="manual-callout manual-callout--tip">
+            <strong>Tip:</strong> mientras editas el croquis no se abren comandas al tocar las mesas. El croquis guardado lo ven todos los usuarios. Fuera del modo edición, el plano solo ocupa el alto necesario para mostrar las mesas, así que el espacio vacío de arriba o abajo no aparece.
+          </div>
+
+          <h3>Crear, editar y eliminar mesas (solo administrador)</h3>
+          <ul class="manual-list">
+            <li>En <strong>Mesas</strong>, pulsa <strong>Nueva mesa</strong> e indica el número y la capacidad. Las mesas nuevas aparecen en el croquis y puedes ubicarlas con <strong>Editar croquis</strong>.</li>
+            <li>Pasa el mouse sobre una mesa (en pantallas táctiles siempre están visibles) para ver los botones de <strong>editar</strong> y <strong>eliminar</strong>. Solo se puede eliminar una mesa sin comandas activas.</li>
+          </ul>
+          <p>En pantallas pequeñas, desliza el croquis hacia los lados para ver todas las mesas.</p>
         </article>
 
         <article class="manual-section" id="domicilios" data-manual-section>
