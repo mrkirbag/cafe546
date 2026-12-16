@@ -15,6 +15,7 @@ import { isStoreOpen } from "@/lib/utils/schedule";
 import Card from "@/components/Card.astro";
 import CartDrawer from "@/components/cart/CartDrawer";
 import CurrencySwitch from "@/components/currency/CurrencySwitch.astro";
+import SeoHead from "@/components/seo/SeoHead.astro";
 import "@/styles/global.css";
 
 const [products, exchangeRates] = await Promise.all([
@@ -49,7 +50,8 @@ const categories = menuCategories
   .filter((category) => category.products.length > 0);
 
 const hasProducts = products.length > 0;
-const title = `${brand.name} | Menú`;
+const title = `${brand.name} — Menú Digital | Cafetería en ${brand.contact.city ?? 'San Cristóbal'}`;
+const description = `${brand.name} en ${brand.contact.address ?? ''}, ${brand.contact.city ?? 'San Cristóbal'}. ${brand.tagline}. Consulta nuestra carta digital de bebidas, postres y salados y haz tu pedido en línea.`;
 
 const isAvailableProduct = (p: (typeof products)[number]) =>
   !(
@@ -61,9 +63,13 @@ const isAvailableProduct = (p: (typeof products)[number]) =>
 
 const preferredHeroCategories = [
   "salados",
+  "entradas",
   "postres",
   "bebidas-frias",
   "bebidas-calientes",
+  "lattes",
+  "te",
+  "tapas",
 ];
 const featuredProduct =
   products.find(
@@ -91,6 +97,75 @@ const highlightProducts = products
       p.category !== "adicionales",
   )
   .slice(0, 3);
+
+const siteOrigin = brand.siteUrl.replace(/\/$/, "");
+const instagramHandle = brand.contact.instagram?.replace(/^@/, "");
+const homeJsonLd: Record<string, unknown> = {
+  "@type": "CafeOrCoffeeShop",
+  "@id": `${siteOrigin}/#business`,
+  name: brand.name,
+  description,
+  url: `${siteOrigin}/`,
+  image: `${siteOrigin}${brand.assets.logo}`,
+  logo: `${siteOrigin}${brand.assets.logo}`,
+  telephone: brand.contact.phone,
+  priceRange: "$$",
+  servesCuisine: ["Cafetería", "Postres", "Desayunos", "Salados"],
+  address: {
+    "@type": "PostalAddress",
+    streetAddress: brand.contact.address,
+    addressLocality: brand.contact.city,
+    addressRegion: "Táchira",
+    addressCountry: "VE",
+  },
+  ...(brand.contact.openingHour && brand.contact.closingHour
+    ? {
+        openingHoursSpecification: [
+          {
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday",
+              "Sunday",
+            ],
+            opens: brand.contact.openingHour,
+            closes: brand.contact.closingHour,
+          },
+        ],
+      }
+    : {}),
+  ...(instagramHandle
+    ? { sameAs: [`https://www.instagram.com/${instagramHandle}/`] }
+    : {}),
+  ...(categories.length > 0
+    ? {
+        hasMenu: {
+          "@type": "Menu",
+          name: `Menú de ${brand.name}`,
+          url: `${siteOrigin}/#menu`,
+          hasMenuSection: categories.map((cat) => ({
+            "@type": "MenuSection",
+            name: cat.label,
+            hasMenuItem: cat.products.slice(0, 20).map((item) => ({
+              "@type": "MenuItem",
+              name: item.name,
+              ...(item.description ? { description: item.description } : {}),
+              offers: {
+                "@type": "Offer",
+                price: Number(item.price).toFixed(2),
+                priceCurrency: brand.currency.code,
+                url: `${siteOrigin}/producto/${item.slug || item.id}`,
+              },
+            })),
+          })),
+        },
+      }
+    : {}),
+};
 ---
 
 <!doctype html>
@@ -127,10 +202,13 @@ const highlightProducts = products
         });
       })();
     </script>
-    <title>{title}</title>
-    <meta
-      name="description"
-      content={`${brand.name} — Menú digital de restaurante. ${brand.tagline}`}
+    <SeoHead
+      title={title}
+      description={description}
+      canonicalPath="/"
+      image={featuredImageUrl ?? galleryImages[0] ?? brand.assets.logo}
+      imageAlt={`${brand.name} — ${brand.tagline}`}
+      jsonLd={homeJsonLd}
     />
     <link rel="icon" type="image/png" href={brand.assets.favicon} />
     <link rel="preconnect" href="https://fonts.googleapis.com" />

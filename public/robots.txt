@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Allow: /producto/
+Allow: /api/img
+
+Disallow: /panel/
+Disallow: /login
+Disallow: /pedido
+Disallow: /api/
+
+Sitemap: https://cafe546sc.com/sitemap.xml

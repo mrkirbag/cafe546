@@ -4,6 +4,7 @@ import react from '@astrojs/react';
 
 // https://astro.build/config
 export default defineConfig({
+  site: 'https://cafe546sc.com',
   integrations: [react()],
   output: 'server',
   adapter: netlify(),

@@ -18,9 +18,21 @@ export default function Navbar({ currentPath, role }: NavbarProps) {
   const sections = getNavSectionsForRole(role);
 
   useEffect(() => {
-    document.body.classList.toggle('nav-open', open);
+    const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
+    document.body.classList.toggle('nav-open', open && !isDesktop);
     return () => document.body.classList.remove('nav-open');
   }, [open]);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setOpen(false);
+    };
+
+    if (mediaQuery.matches) setOpen(false);
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, []);
 
   useEffect(() => {
     setOpen(false);

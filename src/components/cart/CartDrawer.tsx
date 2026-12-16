@@ -361,7 +361,14 @@ export default function CartDrawer({
     });
 
     const priorityScore = (category: string) => {
-      if (category === 'bebidas-frias' || category === 'bebidas-calientes') return 0;
+      if (
+        category === 'bebidas-frias' ||
+        category === 'bebidas-calientes' ||
+        category === 'lattes' ||
+        category === 'te'
+      ) {
+        return 0;
+      }
       if (category === 'postres') return 1;
       return 2;
     };

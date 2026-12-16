@@ -49,6 +49,7 @@ export type BrandConfig = {
   name: string;
   shortName: string;
   tagline: string;
+  siteUrl: string;
   locale: string;
   currency: BrandCurrency;
   assets: BrandAssets;
@@ -69,6 +70,7 @@ export const brand = {
   name: 'Café 546',
   shortName: 'C546',
   tagline: 'Siempre es buena hora para una pausa',
+  siteUrl: 'https://cafe546sc.com',
   locale: 'es',
 
   currency: {
@@ -101,7 +103,7 @@ export const brand = {
   },
 
   contact: {
-    phone: '+58 424-7217176',
+    phone: '+58 414-4281620',
     instagram: '@cafe_546.sc',
     address: 'Centro de Negocios Táchira, Barrio Obrero',
     city: 'San Cristóbal',

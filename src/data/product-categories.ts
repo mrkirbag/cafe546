@@ -13,10 +13,14 @@ export type InventoryUnit = {
 
 /** Categorías unificadas de productos (catálogo, menú e inventario). */
 export const productCategories: ProductCategory[] = [
+  { id: 'entradas', label: 'Entradas' },
+  { id: 'salados', label: 'Salados' },
+  { id: 'postres', label: 'Postres' },
   { id: 'bebidas-frias', label: 'Bebidas frías' },
   { id: 'bebidas-calientes', label: 'Bebidas calientes' },
-  { id: 'postres', label: 'Postres' },
-  { id: 'salados', label: 'Salados' },
+  { id: 'lattes', label: 'Lattes' },
+  { id: 'te', label: 'Té' },
+  { id: 'tapas', label: 'Tapas' },
 ];
 
 /** Categorías del menú para comandas y catálogo. */

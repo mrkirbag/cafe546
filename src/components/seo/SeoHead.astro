@@ -1,0 +1,75 @@
+---
+import { brand } from '@/data/brand';
+
+interface Props {
+  title: string;
+  description: string;
+  canonicalPath?: string;
+  image?: string | null;
+  imageAlt?: string;
+  type?: 'website' | 'product';
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title,
+  description,
+  canonicalPath = Astro.url.pathname,
+  image,
+  imageAlt = brand.name,
+  type = 'website',
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const baseUrl = brand.siteUrl.replace(/\/$/, '');
+
+function toAbsoluteUrl(pathOrUrl: string): string {
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  const normalized = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  return `${baseUrl}${normalized}`;
+}
+
+const normalizedCanonicalPath =
+  canonicalPath === '/' ? '/' : canonicalPath.replace(/\/+$/, '');
+const canonicalUrl = toAbsoluteUrl(normalizedCanonicalPath);
+
+const resolvedImage = toAbsoluteUrl(
+  image && image.trim().length > 0 ? image : brand.assets.logo,
+);
+
+const robotsContent = noindex
+  ? 'noindex, nofollow'
+  : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+
+const jsonLdPayload = jsonLd
+  ? JSON.stringify(
+      Array.isArray(jsonLd)
+        ? { '@context': 'https://schema.org', '@graph': jsonLd }
+        : { '@context': 'https://schema.org', ...jsonLd },
+    )
+  : null;
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="robots" content={robotsContent} />
+<meta name="theme-color" content={brand.colors.primary} />
+<link rel="canonical" href={canonicalUrl} />
+
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={brand.name} />
+<meta property="og:locale" content="es_VE" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:image" content={resolvedImage} />
+<meta property="og:image:alt" content={imageAlt} />
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={resolvedImage} />
+
+{jsonLdPayload && <script type="application/ld+json" set:html={jsonLdPayload} />}
