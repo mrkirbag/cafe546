@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, Loader2, Plus, Printer, Receipt, Trash2, X } from 'lucide-react';
 
+import { brand } from '@/data/brand';
 import SaleTicket from '@/components/tickets/SaleTicket';
 import type { OrderItemWithProduct, OrderListItem } from '@/lib/db/orders';
 import type { ExchangeRates, OrderPaymentInput, OrderTipInput, TipCurrency } from '@/lib/db/types';
@@ -19,8 +20,10 @@ import { payableAmountForMethod, payableForeignAmount, settlePaymentLines } from
 import { useModalBodyLock, usePreventNumberInputWheel } from '@/lib/ui/modal-utils';
 import {
   convertUsdToCop,
+  convertUsdToCopAmount,
   formatBs,
   formatCop,
+  formatCopCurrency,
   formatUsd,
 } from '@/lib/utils/currency';
 
@@ -148,6 +151,8 @@ export default function PayOrderModal({
   const remainingCop = settlement.remainingCop;
   const isBalanced = Math.abs(remainingCop) < 0.5;
 
+  const isPrimaryUsd = (brand.currency.code as string) === 'USD';
+
   const changeSummary = useMemo(() => {
     let copChange = 0;
     let usdChange = 0;
@@ -164,10 +169,14 @@ export default function PayOrderModal({
     }
 
     const usdChangeCop =
-      usdChange > 0 && exchangeRates ? convertUsdToCop(usdChange, exchangeRates) : 0;
+      usdChange > 0 && exchangeRates
+        ? isPrimaryUsd
+          ? convertUsdToCopAmount(usdChange, exchangeRates)
+          : convertUsdToCop(usdChange, exchangeRates)
+        : 0;
 
     return { copChange, usdChange, usdChangeCop };
-  }, [lines, exchangeRates]);
+  }, [lines, exchangeRates, isPrimaryUsd]);
 
   const needsExchangeRates = lines.some(
     (line) => isUsdPaymentMethod(line.method) || isBsPaymentMethod(line.method),
@@ -480,19 +489,36 @@ export default function PayOrderModal({
                   {isForeign && (
                     <div className="pay-modal__cop-box">
                       <div className="pay-modal__cop-box-main">
-                        <span className="pay-modal__cop-box-label">A cobrar en pesos (COP)</span>
+                        <span className="pay-modal__cop-box-label">
+                          {isPrimaryUsd
+                            ? 'A cobrar en dólares (USD)'
+                            : 'A cobrar en pesos (COP)'}
+                        </span>
                         <strong className="pay-modal__cop-box-value">
                           {exchangeRates
                             ? copEquivalent > 0
-                              ? formatCop(copEquivalent)
+                              ? isPrimaryUsd
+                                ? formatUsd(copEquivalent)
+                                : formatCop(copEquivalent)
                               : 'Ingresa el monto'
                             : 'Sin tasa de cambio'}
                         </strong>
                       </div>
                       {exchangeRates && (
                         <p className="pay-modal__cop-box-rate">
-                          Tasa: 1 {isUsd ? 'USD' : 'BS'} ={' '}
-                          {formatCop(isUsd ? exchangeRates.usd_rate : exchangeRates.bs_rate)}
+                          {isPrimaryUsd ? (
+                            <>
+                              Tasa: 1 USD ={' '}
+                              {isUsd
+                                ? `${formatCopCurrency(exchangeRates.usd_rate)} COP`
+                                : formatBs(exchangeRates.bs_rate)}
+                            </>
+                          ) : (
+                            <>
+                              Tasa: 1 {isUsd ? 'USD' : 'BS'} ={' '}
+                              {formatCop(isUsd ? exchangeRates.usd_rate : exchangeRates.bs_rate)}
+                            </>
+                          )}
                           {tender?.snappedToRemaining && (
                             <> · Ajustado al céntimo para cerrar la cuenta</>
                           )}
@@ -500,14 +526,19 @@ export default function PayOrderModal({
                             <>
                               {' '}
                               · Restante:{' '}
-                              {isUsd
-                                ? formatUsd(
-                                    payableForeignAmount(remainingCop, 'usd', exchangeRates),
-                                  )
-                                : formatBs(
+                              {isUsd ? (
+                                formatUsd(
+                                  payableForeignAmount(remainingCop, 'usd', exchangeRates),
+                                )
+                              ) : (
+                                <>
+                                  {formatBs(
                                     payableForeignAmount(remainingCop, 'bs', exchangeRates),
                                   )}{' '}
-                              (≈ {formatCop(remainingCop)})
+                                  (≈ {isPrimaryUsd ? formatUsd(remainingCop) : formatCop(remainingCop)})
+                                </>
+                              )}
+                              {!isPrimaryUsd && isUsd && <> (≈ {formatCop(remainingCop)})</>}
                             </>
                           )}
                         </p>
@@ -535,7 +566,11 @@ export default function PayOrderModal({
                         Number(line.received) > 0 && (
                           <p className="pay-modal__line-received-cop">
                             Recibido en pesos:{' '}
-                            {formatCop(convertUsdToCop(Number(line.received), exchangeRates))}
+                            {isPrimaryUsd
+                              ? formatCopCurrency(
+                                  convertUsdToCopAmount(Number(line.received), exchangeRates),
+                                )
+                              : formatCop(convertUsdToCop(Number(line.received), exchangeRates))}
                           </p>
                         )}
                       {lineChange > 0 && (
@@ -545,7 +580,16 @@ export default function PayOrderModal({
                             <>
                               {formatUsd(lineChange)}
                               {exchangeRates && (
-                                <> ({formatCopWithoutSymbol(convertUsdToCop(lineChange, exchangeRates))})</>
+                                <>
+                                  {' '}
+                                  (
+                                  {formatCopWithoutSymbol(
+                                    isPrimaryUsd
+                                      ? convertUsdToCopAmount(lineChange, exchangeRates)
+                                      : convertUsdToCop(lineChange, exchangeRates),
+                                  )}
+                                  )
+                                </>
                               )}
                             </>
                           ) : (
