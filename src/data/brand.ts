@@ -103,7 +103,7 @@ export const brand = {
   },
 
   contact: {
-    phone: '+58 414-4281620',
+    phone: '+58 414-2561874',
     instagram: '@cafe_546.sc',
     address: 'Centro de Negocios Táchira, Barrio Obrero',
     city: 'San Cristóbal',
